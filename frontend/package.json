@@ -13,11 +13,33 @@
     "audit:security": "npm audit --package-lock-only --audit-level=moderate && npm audit --package-lock-only --omit=dev --audit-level=moderate"
   },
   "overrides": {
-    "@angular/build": { "undici": "7.30.1" },
-    "@angular/cli": { "@modelcontextprotocol/sdk": "1.32.0" },
-    "vite": "7.3.7",
-    "glob@>=9 <14.0.3": "14.0.3",
-    "minimatch@>=7 <11.0.4": "11.0.4"
+    "@angular/build": {
+      "undici": "7.30.1"
+    },
+    "@angular/cli": {
+      "@modelcontextprotocol/sdk": "1.32.0"
+    },
+    "vite": "7.3.8",
+    "cross-spawn@>=7 <7.1.1": "7.1.1",
+    "glob@>=9 <14.0.6": "14.0.6",
+    "minimatch@>=7 <11.0.10": "11.0.10",
+    "semver@>=6 <6.3.2": "6.3.2",
+    "semver@>=7 <7.8.6": "7.8.6",
+    "beasties": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    },
+    "css-select@7.0.0": {
+      "css-what": "8.1.0"
+    },
+    "node-gyp": {
+      "tar": "8.0.2"
+    },
+    "pacote": {
+      "tar": "8.0.2"
+    },
+    "@hono/node-server@>=2 <2.1.6": "2.1.6",
+    "hono@>=4 <4.13.16": "4.13.16"
   },
   "private": true,
   "packageManager": "npm@11.7.0",

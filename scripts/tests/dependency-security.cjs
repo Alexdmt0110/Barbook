@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { createRequire } = require('node:module');
 const { join } = require('node:path');
-const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = require('node:fs');
+const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const root = createRequire(join(process.cwd(), 'package.json'));
 const backend = root('./package.json').name === 'backend';
@@ -21,7 +21,7 @@ for (const consumer of globConsumers) {
   test(`${consumer} resolves corrected glob with real traversal/exclusion/abort`, async () => {
     const requireConsumer = from(consumer);
     const glob = requireConsumer('glob');
-    assert.equal(requireConsumer('glob/package.json').version, '14.0.3');
+    assert.equal(requireConsumer('glob/package.json').version, '14.0.6');
     const cwd = mkdtempSync(join(tmpdir(), 'barbook-glob-'));
     try {
       mkdirSync(join(cwd, 'src'));
@@ -47,7 +47,7 @@ const minimatchConsumers = backend
 for (const consumer of minimatchConsumers) {
   test(`${consumer} resolves corrected minimatch preserving matching and exclusions`, () => {
     const requireConsumer = from(consumer);
-    assert.equal(requireConsumer('minimatch/package.json').version, '11.0.4');
+    assert.equal(requireConsumer('minimatch/package.json').version, '11.0.10');
     const { minimatch, Minimatch } = requireConsumer('minimatch');
     assert.equal(minimatch('src/a.ts', 'src/**/*.ts'), true);
     assert.equal(minimatch('src/a.spec.ts', '!**/*.spec.ts'), false);
@@ -116,4 +116,28 @@ if (backend) {
     assert.equal(plugin.options.async,false);
     assert.equal(plugin.options.typescript.diagnosticOptions.syntactic,true);
   });
+}
+
+if (!backend) {
+  for (const consumer of ['node-gyp', 'pacote']) {
+    test(`${consumer} can extract a gzipped archive with a filter and path stripping`, async () => {
+      const tar = from(consumer)('tar');
+      const cwd = mkdtempSync(join(tmpdir(), 'barbook-archive-'));
+      try {
+        mkdirSync(join(cwd, 'package'));
+        mkdirSync(join(cwd, 'output'));
+        writeFileSync(join(cwd, 'package', 'keep.txt'), 'barbook');
+        writeFileSync(join(cwd, 'package', 'skip.txt'), 'ignored');
+        const archive = join(cwd, 'fixture.tgz');
+        await tar.c({ cwd, file: archive, gzip: true }, ['package']);
+        const output = join(cwd, 'output');
+        await tar.x({
+          cwd: output, file: archive, strip: 1,
+          filter: (path) => !path.endsWith('skip.txt'),
+        });
+        assert.deepEqual(readdirSync(output), ['keep.txt']);
+        assert.equal(readFileSync(join(output, 'keep.txt'), 'utf8'), 'barbook');
+      } finally { rmSync(cwd, { recursive: true, force: true }); }
+    });
+  }
 }
