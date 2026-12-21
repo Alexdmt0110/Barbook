@@ -81,6 +81,7 @@ import { GlobalLogout } from '../../core/auth/global-logout';
     :host {
       position: relative;
       display: block;
+      min-width: 0;
     }
     .account-trigger {
       padding: 0.35rem 0.65rem;
@@ -177,7 +178,9 @@ import { GlobalLogout } from '../../core/auth/global-logout';
       }
       .account-panel {
         position: static;
-        width: auto;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         max-height: none;
         margin-block-start: var(--space-2);
         box-shadow: none;

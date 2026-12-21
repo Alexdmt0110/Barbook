@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, output, signal, viewChild } from '@angular/core';
 import { WorkspaceContext } from '../../core/workspaces/workspace-context';
 import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
 
@@ -36,11 +36,11 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
       class="spaces-panel"
       tabindex="-1"
       [hidden]="!opened()"
-      (keydown.escape)="onEscape($event)"
+
     >
       <div class="spaces-heading">
         <h2>Espaces</h2>
-        <button type="button" class="bb-button bb-button--ghost" (click)="close()">Fermer</button>
+        <button type="button" class="bb-button bb-button--ghost" (click)="dismiss()">Fermer</button>
       </div>
       <app-workspace-switcher [opened]="opened()" (changed)="onSelected()" />
     </section>
@@ -106,6 +106,7 @@ export class SpacesPanel {
   readonly opened = signal(false);
   readonly didOpen = output<void>();
   readonly selected = output<void>();
+  readonly dismissed = output<void>();
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
 
   toggle(): void {
@@ -122,9 +123,16 @@ export class SpacesPanel {
     if (restoreFocus) this.trigger()?.nativeElement.focus();
   }
 
+  @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    event.stopPropagation();
+    if (!this.opened() || event.defaultPrevented) return;
+    event.preventDefault();
+    this.dismiss();
+  }
+
+  dismiss(): void {
     this.close();
+    this.dismissed.emit();
   }
 
   onSelected(): void {

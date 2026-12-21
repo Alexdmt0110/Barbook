@@ -37,7 +37,7 @@
       </nav>
       <div class="user-actions">
         <app-spaces-panel #spaces (didOpen)="account.close(false)"
-          (selected)="closeNavigation('main')" />
+          (selected)="closeNavigation('main')" (dismissed)="closeNavigation('menu')" />
         <app-account-panel #account (didOpen)="spaces.close(false)" (logoutRequested)="logout()" />
       </div>
       </div>

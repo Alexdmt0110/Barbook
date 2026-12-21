@@ -17,8 +17,8 @@ async function openBar(page: Page, bar: Fixture['bar']) {
   await page.goto('/cocktails');
   await openSpaces(page);
   await page.getByRole('button', { name: bar.name, exact: true }).click();
-  await expect((await openMainNavigation(page)).getByRole('link',{name:'Carnet Bar',exact:true})).toBeVisible();
   await expect(spacesTrigger(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect((await openMainNavigation(page)).getByRole('link',{name:'Carnet Bar',exact:true})).toBeVisible();
   await expect(page.locator('[aria-label="Espace actif"]')).toContainText(bar.name);
   const brand = (await page.locator('.brand').boundingBox())!;
   const profile = (await spacesTrigger(page).boundingBox())!;
@@ -139,7 +139,8 @@ test('OWNER manages existing-account membership and revocation blocks a member w
     await openBar(member, f.bar);
     await openSpaces(member);
     await expect(member.getByRole('button', { name: 'Gérer les membres', exact: true })).toHaveCount(0);
-    await member.getByRole('button', { name: 'Fermer le panneau utilisateur', exact: true }).click();
+    await member.getByRole('region', { name: 'Espaces', exact: true })
+      .getByRole('button', { name: 'Fermer', exact: true }).click();
     await member.goto('/cocktails/new');
     await fill(member, 'Intention du membre avant révocation');
     await openBar(page, f.bar);
