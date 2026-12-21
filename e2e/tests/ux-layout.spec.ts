@@ -17,7 +17,7 @@ for (const theme of ['light', 'dark']) {
     expect(response.status()).toBe(201);
     const recipe = await response.json() as {slug:string};
     await page.addInitScript((value: string) => localStorage.setItem('barbook.theme', value), theme);
-    const widths = info.project.name === 'mobile' ? [360, 390] : [768, 1024, 1440, 1920, 2560, 3440];
+    const widths = info.project.name === 'mobile' ? [320, 360, 390] : [768, 1024, 1440, 1920, 2560, 3440];
     for (const width of widths) {
       await page.setViewportSize({width, height: 900});
       for (const [label, path] of [['home','/'],['library','/cocktails'],['folders','/folders'],['detail',`/cocktails/${recipe.slug}`]]) {
@@ -41,6 +41,23 @@ for (const theme of ['light', 'dark']) {
           expect((await content.boundingBox())!.width).toBeGreaterThan(width * 0.9);
         }
         if (label === 'home') {
+          if (info.project.name === 'mobile') {
+            const menu = page.getByRole('button', { name: 'Menu de navigation', exact: true });
+            const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+            await expect(nav).toBeHidden();
+            expect((await page.locator('main h1').boundingBox())!.y).toBeLessThan(210);
+            await menu.focus();
+            await page.keyboard.press('Enter');
+            await expect(menu).toHaveAttribute('aria-expanded', 'true');
+            await expect(nav.getByRole('link')).toHaveCount(4);
+            await expect(nav.getByRole('link', {name:'Accueil',exact:true})).toHaveAttribute('aria-current', 'page');
+            await page.keyboard.press('Escape');
+            await expect(menu).toBeFocused();
+            await expect(nav).toBeHidden();
+            await menu.click();
+            await nav.getByRole('link', {name:'Accueil',exact:true}).click();
+            await expect(nav).toBeHidden();
+          }
           const trigger = page.getByRole('button', {name:'Compte et sécurité',exact:true});
           await trigger.focus(); await page.keyboard.press('Enter');
           const panel = page.getByRole('region', {name:'Compte et sécurité',exact:true});

@@ -3,14 +3,14 @@
   @if (workspace.current()?.kind !== 'SHARED') {
     <p>Choisis un Bar confirmé depuis ton profil pour consulter ses plans.</p>
   } @else {
-    <p>
-      Prépare une base à partir d’une version de recette. Un plan ne déclare aucune fabrication et
-      ne modifie jamais l’inventaire manuel.
-    </p>
-    <p>
-      La saisie non enregistrée reste seulement en mémoire : elle peut être perdue après
-      actualisation ou expiration de session. Aucune durée de conservation sanitaire n’est calculée.
-    </p>
+    <p class="page-note">Calcule les quantités d’une recette à préparer. Le stock reste inchangé.</p>
+    <details class="page-help">
+      <summary>Ce qu’un plan enregistre</summary>
+      <p>
+        Un plan ne déclare pas de fabrication. Enregistre ta saisie avant d’actualiser la page :
+        elle peut aussi être perdue si ta session expire. Aucune durée de conservation n’est calculée.
+      </p>
+    </details>
     @if (error()) {
       <p role="alert">{{ error() }}</p>
     }
@@ -22,7 +22,7 @@
     }
     @if (!editing() && !active()) {
       <div class="actions">
-        <button class="bb-button" type="button" [disabled]="busy()" (click)="begin()">
+        <button class="bb-button bb-button--primary" type="button" [disabled]="busy()" (click)="begin()">
           Nouveau plan</button
         ><button class="bb-button" type="button" [disabled]="busy()" (click)="load()">
           Actualiser les plans

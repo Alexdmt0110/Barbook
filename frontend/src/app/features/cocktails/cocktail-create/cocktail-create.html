@@ -7,17 +7,8 @@
   </a>
 
   <header class="page-header">
-    <p class="eyebrow">
-      Nouvelle recette
-    </p>
-
     <h1>Créer un cocktail</h1>
-
-    <p>
-      Construis ta recette étape par étape.
-      Les volumes saisis en cL seront
-      automatiquement enregistrés en mL.
-    </p>
+    <p>Les volumes saisis en cL sont enregistrés en mL.</p>
   </header>
 
   <app-draft-notice [libraryInSameTab]="workspace.current()?.kind === 'SHARED'" [conflictAdvice]="workspace.current()?.kind === 'SHARED' ? 'Les droits du Bar ont changé. Conserve ta saisie pour la recopier, ou abandonne explicitement ce brouillon avant de repartir d’un formulaire autorisé.' : null" [draft]="draft" (restore)="restoreDraft()" (discard)="discardDraft()" />
