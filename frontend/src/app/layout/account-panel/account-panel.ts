@@ -31,21 +31,22 @@ import { GlobalLogout } from '../../core/auth/global-logout';
         <h2>Compte et sécurité</h2>
         <button
           type="button"
-          class="bb-button bb-button--ghost"
+          class="close-panel bb-button bb-button--ghost"
           aria-label="Fermer le panneau utilisateur"
           [disabled]="auth.globalLogoutUncertain()"
           (click)="close()"
         >
-          Fermer
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
         </button>
       </div>
       @if (auth.currentUser(); as user) {
-        <dl>
-          <dt>Nom</dt>
-          <dd>{{ user.displayName }}</dd>
-          <dt>Adresse email</dt>
-          <dd>{{ user.email }}</dd>
-        </dl>
+        <div class="account-identity">
+          <strong>{{ user.displayName }}</strong>
+          <span>{{ user.email }}</span>
+        </div>
       }
       <app-workspace-switcher [opened]="visible()" (changed)="close()" />
       <app-global-logout />
@@ -82,7 +83,8 @@ import { GlobalLogout } from '../../core/auth/global-logout';
       width: min(38rem, calc(100vw - 2rem));
       max-height: calc(100dvh - 8rem);
       overflow: auto;
-      padding: var(--space-6);
+      overscroll-behavior: contain;
+      padding: var(--space-4);
       border: 1px solid var(--color-border-strong);
       border-radius: var(--radius-card);
       background: var(--color-surface-solid);
@@ -93,35 +95,42 @@ import { GlobalLogout } from '../../core/auth/global-logout';
       display: none;
     }
     .panel-heading {
+      position: sticky;
+      top: calc(-1 * var(--space-4));
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      background: var(--color-surface-solid);
+      padding-block: var(--space-1);
       flex-wrap: wrap;
       gap: var(--space-3);
     }
+    .close-panel { width: 44px; padding: 0; }
+    .close-panel svg { width: 20px; height: 20px; }
     h2 {
       margin: 0;
       font-size: 1.2rem;
     }
-    dl {
-      margin: var(--space-6) 0;
-    }
-    dt {
-      color: var(--color-text-muted);
-      margin-top: var(--space-3);
-    }
-    dd {
-      margin: var(--space-1) 0 0;
+    .account-identity {
+      display: grid;
+      gap: var(--space-1);
+      margin: var(--space-3) 0 var(--space-4);
+      padding-block: var(--space-3);
+      border-bottom: 1px solid var(--color-border);
       overflow-wrap: anywhere;
     }
+    .account-identity span { font-size: 0.875rem; color: var(--color-text-muted); }
     @media (max-width: 1100px) {
       .account-name {
         display: none;
       }
       .account-panel {
         position: fixed;
-        right: 1rem;
-        top: 5rem;
+        right: var(--page-gutter);
+        top: 3.75rem;
+        width: min(32rem, calc(100vw - 2 * var(--page-gutter)));
+        max-height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom, 0px));
       }
     }
   `,

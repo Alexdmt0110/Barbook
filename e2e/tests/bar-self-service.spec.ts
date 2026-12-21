@@ -1,3 +1,4 @@
+import { openMainNavigation } from '../fixtures/main-navigation';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -67,7 +68,7 @@ test('create Bar in profile, explicitly open it, share with another account and 
     const created=await response; expect(created.status()).toBe(201); const bar=await created.json() as Bar;
     await expect(page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true})).toBeVisible();
     expect(await tokens(page)).toEqual(personal);
-    await expect(page.getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
+    await expect((await openMainNavigation(page)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true}).click();
     await closed(page);
     await expect(page.locator('[aria-label="Espace actif"]')).toContainText(name);
@@ -137,7 +138,7 @@ test('lost committed Bar creation response resolves explicitly without another P
   await page.getByRole('button',{name:'Confirmer la création du Bar',exact:true}).click();
   await expect(page.getByRole('button',{name:'Vérifier cette création',exact:true})).toBeVisible();
   expect(posts).toBe(1); await expect(page.getByRole('textbox',{name:'Nom du bar',exact:true})).toBeDisabled();
-  await expect(page.getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
+  await expect((await openMainNavigation(page)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Vérifier cette création',exact:true}).click();
   await expect(page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true})).toBeVisible();
   expect(posts).toBe(1); expect(bar?.id).toBeTruthy();
@@ -156,10 +157,10 @@ test('creation preserves personal draft until explicit opening and accepted work
   const open=page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true}); await expect(open).toBeVisible();
   page.once('dialog',d=>void d.dismiss()); await open.click();
   await expect(page.getByRole('textbox',{name:/^Nom \*/})).toHaveValue('Brouillon personnel à protéger');
-  await expect(page.getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
+  await expect((await openMainNavigation(page)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
   page.once('dialog',d=>void d.accept()); await open.click();
   await closed(page);
-  await expect(page.getByRole('link',{name:'Carnet Bar',exact:true})).toBeVisible();
+  await expect((await openMainNavigation(page)).getByRole('link',{name:'Carnet Bar',exact:true})).toBeVisible();
   await profile(page); await page.getByRole('button',{name:'Personnel · privé',exact:true}).click();
   await closed(page);
   await page.goto('/cocktails/new');

@@ -2,11 +2,11 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --color-background: #120b0b;
+  --color-background: #171615;
 
-  --color-surface: rgba(28, 18, 18, 0.78);
-  --color-surface-solid: #1f1313;
-  --color-surface-hover: #2b1b1b;
+  --color-surface: #211f1d;
+  --color-surface-solid: #211f1d;
+  --color-surface-hover: #302c28;
   --color-surface-subtle: rgba(255, 255, 255, 0.025);
 
   --color-text: #f8eee9;
@@ -22,7 +22,7 @@
   --color-border: rgba(255, 255, 255, 0.1);
   --color-border-strong: rgba(255, 255, 255, 0.18);
 
-  --color-header-background: rgba(18, 11, 11, 0.82);
+  --color-header-background: #171615;
   --color-overlay-background: rgba(18, 11, 11, 0.72);
   --color-on-overlay: #f8eee9;
 
@@ -45,7 +45,7 @@
   --color-glow-red: rgba(162, 74, 58, 0.35);
   --color-glow-orange: rgba(255, 180, 105, 0.16);
 
-  --shadow-card: 0 24px 70px rgba(0, 0, 0, 0.22);
+  --shadow-card: 0 6px 20px rgb(0 0 0 / 14%);
 
   --backdrop-blur: 16px;
 }
@@ -73,7 +73,7 @@
   --color-border: rgba(74, 41, 29, 0.14);
   --color-border-strong: rgba(74, 41, 29, 0.27);
 
-  --color-header-background: rgba(248, 242, 238, 0.88);
+  --color-header-background: #f8f2ee;
   --color-overlay-background: rgba(45, 25, 19, 0.78);
   --color-on-overlay: #ffffff;
 
@@ -96,7 +96,7 @@
   --color-glow-red: rgba(184, 102, 76, 0.16);
   --color-glow-orange: rgba(230, 157, 90, 0.17);
 
-  --shadow-card: 0 24px 70px rgba(80, 43, 27, 0.12);
+  --shadow-card: 0 6px 20px rgb(80 43 27 / 9%);
 
   --backdrop-blur: 16px;
 }
@@ -153,9 +153,10 @@
 }
 
 :root {
-  --radius-field: 16px;
-  --radius-card: 28px;
-  --radius-panel: 32px;
+  --radius-control: 8px;
+  --radius-field: var(--radius-control);
+  --radius-card: 12px;
+  --radius-panel: 14px;
   --radius-pill: 999px;
 }
 
@@ -173,18 +174,7 @@ body {
 
   color: var(--color-text);
 
-  background:
-    radial-gradient(
-      circle at top left,
-      var(--color-glow-red),
-      transparent 32rem
-    ),
-    radial-gradient(
-      circle at bottom right,
-      var(--color-glow-orange),
-      transparent 28rem
-    ),
-    var(--color-background);
+  background: var(--color-background);
 
   font-family:
     Inter,
@@ -214,6 +204,7 @@ textarea {
 :where(
   button,
   a,
+  summary,
   input,
   select,
   textarea
@@ -236,6 +227,7 @@ html[data-session-paused] app-shell > .app-shell { visibility: hidden; }
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
   --space-12: 3rem;
@@ -253,7 +245,7 @@ html[data-session-paused] app-shell > .app-shell { visibility: hidden; }
   min-height: 44px;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   color: var(--color-text);
   background: var(--color-surface-solid);
   text-decoration: none;
@@ -286,3 +278,11 @@ html[data-session-paused] app-shell > .app-shell { visibility: hidden; }
   html { scroll-behavior: auto; }
   .bb-button { transition: none; }
 }
+
+
+.page-note,
+.page-help { max-width: 44rem; color: var(--color-text-muted); }
+.page-note { margin: 0 0 var(--space-2); }
+.page-help { margin-block: 0 var(--space-4); font-size: 0.875rem; }
+.page-help summary { display: list-item; padding-block: var(--space-2); min-height: 44px; cursor: pointer; }
+.page-help p { margin: 0 0 var(--space-2); }

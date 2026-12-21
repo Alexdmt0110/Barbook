@@ -1,3 +1,4 @@
+import { openMainNavigation } from '../fixtures/main-navigation';
 import { acceptDraftNavigation, exerciseDraftQuota, loseCreationResponse } from '../fixtures/draft-journeys';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -17,7 +18,7 @@ async function openBar(page: Page, bar: Fixture['bar']) {
   const trigger = page.getByRole('button', { name: 'Compte et sécurité', exact: true });
   await trigger.click();
   await page.getByRole('button', { name: bar.name, exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Carnet Bar', exact: true })).toBeVisible();
+  await expect((await openMainNavigation(page)).getByRole('link',{name:'Carnet Bar',exact:true})).toBeVisible();
   await expect(page.getByRole('button', { name: 'Compte et sécurité', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('[aria-label="Espace actif"]')).toContainText(bar.name);
   const brand = (await page.locator('.brand').boundingBox())!;
@@ -78,7 +79,7 @@ test('two accounts select Bar from profile, share create/edit and keep Personnel
     await member.getByRole('button', { name: 'Personnel · privé', exact: true }).click();
     await member.keyboard.press('Escape');
     await expect(member.getByRole('heading', { name, exact: true })).toHaveCount(0);
-    await expect(member.getByRole('link', { name: 'Mes cocktails', exact: true })).toBeVisible();
+    await expect((await openMainNavigation(member)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
     const privateList = await member.request.get('http://127.0.0.1:3000/api/cocktails', { headers: headers(f.member) });
     expect(privateList.status()).toBe(200);
     expect((await privateList.json() as { total: number }).total).toBe(0);
