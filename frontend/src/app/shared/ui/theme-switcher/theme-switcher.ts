@@ -72,7 +72,8 @@ export class ThemeSwitcher {
   }
 
   @HostListener('keydown.escape', ['$event'])
-  onEscape(event: KeyboardEvent): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
     if (!this.isOpen()) {
       return;
     }
