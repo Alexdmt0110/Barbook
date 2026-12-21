@@ -1,3 +1,4 @@
+import { openMainNavigation, closeHeaderMenu } from '../fixtures/main-navigation';
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -41,10 +42,14 @@ for (const theme of ['light', 'dark']) {
           expect((await content.boundingBox())!.width).toBeGreaterThan(width * 0.9);
         }
         if (label === 'home') {
+          await expect(page.getByRole('article', { name })).toBeVisible();
+          await expect(page.getByRole('heading', { name: 'Ingrédients', exact: true })).toBeVisible();
           if (info.project.name === 'mobile') {
             const menu = page.getByRole('button', { name: 'Menu de navigation', exact: true });
             const nav = page.getByRole('navigation', { name: 'Navigation principale' });
             await expect(nav).toBeHidden();
+            await expect(page.getByRole('button', { name: 'Compte et sécurité', exact: true })).toBeHidden();
+            await expect(page.getByRole('button', { name: 'Espaces', exact: true })).toBeHidden();
             expect((await page.locator('main h1').boundingBox())!.y).toBeLessThan(210);
             await menu.focus();
             await page.keyboard.press('Enter');
@@ -58,10 +63,13 @@ for (const theme of ['light', 'dark']) {
             await nav.getByRole('link', {name:'Accueil',exact:true}).click();
             await expect(nav).toBeHidden();
           }
+          await openMainNavigation(page);
           const trigger = page.getByRole('button', {name:'Compte et sécurité',exact:true});
           await trigger.focus(); await page.keyboard.press('Enter');
           const panel = page.getByRole('region', {name:'Compte et sécurité',exact:true});
           await expect(panel).toBeVisible();
+          await expect(panel.getByRole('button', {name:'Déconnexion',exact:true})).toBeVisible();
+          await expect(panel.getByRole('button', {name:'Espaces',exact:true})).toHaveCount(0);
           const bounds = (await panel.boundingBox())!;
           expect(bounds.x).toBeGreaterThanOrEqual(0);
           expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
@@ -70,6 +78,7 @@ for (const theme of ['light', 'dark']) {
           await page.keyboard.press('Escape');
           await expect(trigger).toBeFocused();
           await expect(page.getByRole('button', {name:'Déconnecter tous les appareils',exact:true})).toBeHidden();
+          await closeHeaderMenu(page);
         }
         await page.screenshot({path:info.outputPath(`${label}-${theme}-${width}.png`),fullPage:true,animations:'disabled'});
       }

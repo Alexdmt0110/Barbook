@@ -71,12 +71,14 @@ export class ThemeSwitcher {
     }
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  @HostListener('keydown.escape', ['$event'])
+  onEscape(event: KeyboardEvent): void {
     if (!this.isOpen()) {
       return;
     }
 
+    event.stopPropagation();
+    event.preventDefault();
     this.closeAndRestoreFocus();
   }
 
