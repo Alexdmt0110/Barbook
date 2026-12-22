@@ -1,29 +1,55 @@
 <section class="home-page" aria-labelledby="home-heading">
-  <div class="home-content">
-    <header>
-      <p class="home-context">{{ shared() ? 'Espace partagé' : 'Espace personnel' }}</p>
-      <h1 id="home-heading">{{ title() }}</h1>
-    </header>
+  <header class="home-heading">
+    <p>{{ shared() ? 'Espace partagé' : 'Espace personnel' }}</p>
+    <h1 id="home-heading">{{ title() }}</h1>
+  </header>
 
-    <ul class="home-shortcuts">
-      @for (shortcut of shortcuts(); track shortcut.path) {
-        <li>
-          <a [routerLink]="shortcut.path">
-            <span>
-              <strong>{{ shortcut.label }}</strong>
-              <small>{{ shortcut.description }}</small>
-            </span>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12h14m-5-5 5 5-5 5" />
-            </svg>
-          </a>
-        </li>
+  @if (state(); as selection) {
+    @switch (selection.kind) {
+      @case ('ready') {
+        <article class="featured-recipe" aria-labelledby="featured-title">
+          <header class="recipe-heading">
+            <p>Au hasard dans le carnet</p>
+            <h2 id="featured-title">{{ selection.recipe.name }}</h2>
+            <p>{{ selection.recipe.glass }} · {{ methodLabel(selection.recipe.method) }}@if (selection.recipe.ice) { · {{ selection.recipe.ice }} }</p>
+          </header>
+          <div class="recipe-body">
+            <section aria-labelledby="featured-ingredients">
+              <h3 id="featured-ingredients">Ingrédients</h3>
+              <ul class="ingredients">
+                @for (item of selection.recipe.ingredients; track item.id) {
+                  <li><span>{{ item.ingredient.name }}@if (item.specification) { <small> · {{ item.specification }}</small> }
+                    @if (item.notes) { <small> · {{ item.notes }}</small> }</span>
+                    <span class="amount">{{ measurement(item.amount, item.unit) }}</span></li>
+                }
+              </ul>
+            </section>
+            <section aria-labelledby="featured-steps">
+              <h3 id="featured-steps">Préparation</h3>
+              <ol>@for (step of selection.recipe.steps; track step.id) { <li>{{ step.content }}</li> }</ol>
+              @if (selection.recipe.garnishes.length) {
+                <h3>Garniture</h3>
+                <ul>
+                  @for (item of selection.recipe.garnishes; track item.id) {
+                    <li>{{ item.ingredient.name }}@if (item.amount !== null) { · {{ measurement(item.amount, item.unit) }} }
+                      @if (item.specification) { · {{ item.specification }} } · {{ item.usage }}</li>
+                  }
+                </ul>
+              }
+            </section>
+          </div>
+          <a class="recipe-link" [routerLink]="['/cocktails', selection.recipe.slug]">Ouvrir la fiche →</a>
+        </article>
       }
-    </ul>
-
-    @if (shared()) {
-      <p class="home-note">Les dossiers, tags et recettes supprimées restent dans le carnet personnel.</p>
+      @case ('empty') {
+        <div class="home-empty"><p>Aucune recette dans cet espace.</p>
+          <a class="bb-button" routerLink="/cocktails/new">Ajouter une recette</a>
+        </div>
+      }
+      @case ('error') {
+        <p class="home-empty" role="status">La recette ne peut pas être affichée pour le moment.</p>
+      }
+      @default { <p class="home-empty" role="status">Chargement de la recette…</p> }
     }
-  </div>
+  }
 </section>

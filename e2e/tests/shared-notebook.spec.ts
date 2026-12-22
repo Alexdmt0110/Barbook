@@ -1,4 +1,4 @@
-import { openMainNavigation } from '../fixtures/main-navigation';
+import { openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme, openAccount, closeHeaderMenu, accountTrigger } from '../fixtures/main-navigation';
 import { acceptDraftNavigation, exerciseDraftQuota, loseCreationResponse } from '../fixtures/draft-journeys';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -15,15 +15,17 @@ async function use(page: Page, a: Actor, ip: number) {
 }
 async function openBar(page: Page, bar: Fixture['bar']) {
   await page.goto('/cocktails');
-  const trigger = page.getByRole('button', { name: 'Compte et sécurité', exact: true });
-  await trigger.click();
+  await openSpaces(page);
   await page.getByRole('button', { name: bar.name, exact: true }).click();
+  await expect(spacesTrigger(page)).toHaveAttribute('aria-expanded', 'false');
   await expect((await openMainNavigation(page)).getByRole('link',{name:'Carnet Bar',exact:true})).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Compte et sécurité', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('[aria-label="Espace actif"]')).toContainText(bar.name);
   const brand = (await page.locator('.brand').boundingBox())!;
-  const profile = (await trigger.boundingBox())!;
-  expect(brand.x + brand.width).toBeLessThanOrEqual(profile.x);
+  const profile = (await spacesTrigger(page).boundingBox())!;
+  const mobile = await page.getByRole('button', { name: 'Menu de navigation' }).isVisible();
+  if (mobile) expect(profile.y).toBeGreaterThan(brand.y);
+  else expect(brand.x + brand.width).toBeLessThanOrEqual(profile.x);
+  await closeHeaderMenu(page);
 }
 async function fill(page: Page, name: string) {
   await page.getByRole('textbox', { name: /^Nom \*/ }).fill(name);
@@ -63,19 +65,18 @@ test('two accounts select Bar from profile, share create/edit and keep Personnel
     await page.goto(detailUrl);
     await expect(page.getByText('Modifié par Maël', { exact: true })).toBeVisible();
     for (const theme of ['light', 'dark']) {
-      const themeButton = page.getByRole('button', { name: /^Thème d’affichage :/ });
-      // Use the existing theme control's options, keeping preference independent of workspace.
-      await themeButton.click();
-      await page.getByRole('button', { name: theme === 'light' ? /^Clair/ : /^Sombre/ }).click();
-      await page.getByRole('button', { name: 'Compte et sécurité', exact: true }).click();
+      await selectDisplayTheme(page, theme === 'light' ? /^Clair/ : /^Sombre/);
+      await openSpaces(page);
       await expect(page.getByRole('button', { name: f.bar.name, exact: true })).toBeVisible();
       await expect(page.getByText('Chargement des Bars…', { exact: true })).toHaveCount(0);
+      await openAccount(page);
       await expect(page.getByRole('button', { name: 'Déconnecter tous les appareils', exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`bar-profile-${theme}.png`), fullPage: true });
       await page.keyboard.press('Escape');
+      await expect(accountTrigger(page)).toHaveAttribute('aria-expanded', 'false');
     }
-    await member.getByRole('button', { name: 'Compte et sécurité', exact: true }).click();
+    await openSpaces(member);
     await member.getByRole('button', { name: 'Personnel · privé', exact: true }).click();
     await member.keyboard.press('Escape');
     await expect(member.getByRole('heading', { name, exact: true })).toHaveCount(0);
@@ -121,7 +122,7 @@ test('Bar drafts survive refresh, keep original access intention and are purged 
   await expect(page.getByText('Le brouillon est conservé, mais son envoi est bloqué.', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Créer le cocktail', exact: true })).toBeDisabled();
   await page.screenshot({ path: info.outputPath('bar-conflicted-draft.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Compte et sécurité', exact: true }).click();
+  await openSpaces(page);
   await page.getByRole('button', { name: 'Personnel · privé', exact: true }).click();
   await page.keyboard.press('Escape');
   await page.goto('/cocktails/new');
@@ -137,13 +138,14 @@ test('OWNER manages existing-account membership and revocation blocks a member w
     await use(page, f.owner, info.project.name === 'mobile' ? 188 : 186);
     await use(member, f.member, info.project.name === 'mobile' ? 189 : 187);
     await openBar(member, f.bar);
-    await member.getByRole('button', { name: 'Compte et sécurité', exact: true }).click();
+    await openSpaces(member);
     await expect(member.getByRole('button', { name: 'Gérer les membres', exact: true })).toHaveCount(0);
-    await member.getByRole('button', { name: 'Fermer le panneau utilisateur', exact: true }).click();
+    await member.getByRole('region', { name: 'Espaces', exact: true })
+      .getByRole('button', { name: 'Fermer', exact: true }).click();
     await member.goto('/cocktails/new');
     await fill(member, 'Intention du membre avant révocation');
     await openBar(page, f.bar);
-    await page.getByRole('button', { name: 'Compte et sécurité', exact: true }).click();
+    await openSpaces(page);
     await page.getByRole('button', { name: 'Gérer les membres', exact: true }).click();
     await expect(page.getByText(f.member.user.email, { exact: false })).toBeVisible();
     await page.screenshot({ path: info.outputPath('owner-members.png'), fullPage: true });
@@ -157,8 +159,7 @@ test('OWNER manages existing-account membership and revocation blocks a member w
     const email = page.getByRole('textbox', { name: 'Email du membre existant', exact: true });
     await email.fill(f.member.user.email);
     for (const theme of ['light', 'dark']) {
-      await page.getByRole('button', { name: /^Thème d’affichage :/ }).click();
-      await page.getByRole('button', { name: theme === 'light' ? /^Clair/ : /^Sombre/ }).click();
+      await selectDisplayTheme(page, theme === 'light' ? /^Clair/ : /^Sombre/ );
       await page.getByRole('button', { name: 'Ajouter le membre', exact: true }).scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`owner-form-${theme}.png`), fullPage: true });
@@ -212,8 +213,7 @@ test('a late competing Bar creation gives a precise conflict and preserves form 
   await expect(page.getByRole('textbox', { name: /^Nom \*/ })).toHaveValue(name);
   await expect(page.getByRole('combobox', { name: /^Ingrédient/ })).toHaveValue('Gin partagé');
   for (const theme of ['light', 'dark']) {
-    await page.getByRole('button', { name: /^Thème d’affichage :/ }).click();
-    await page.getByRole('button', { name: theme === 'light' ? /^Clair/ : /^Sombre/ }).click();
+    await selectDisplayTheme(page, theme === 'light' ? /^Clair/ : /^Sombre/ );
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`name-conflict-${theme}.png`), fullPage: true });
   }
@@ -255,8 +255,7 @@ test('name preflight handles self, rename conflicts, reserved URLs and an unavai
   expect((await failed).status()).toBe(409);
   await expect(name).toHaveValue(taken);
   for(const theme of ['light','dark']) {
-    await page.getByRole('button',{name:/^Thème d’affichage :/}).click();
-    await page.getByRole('button',{name:theme==='light'?/^Clair/:/^Sombre/}).click();
+    await selectDisplayTheme(page, theme==='light'?/^Clair/:/^Sombre/);
     await name.locator('..').screenshot({path:info.outputPath(`edit-name-preflight-${theme}.png`)});
   }
   await name.fill(`Changed ${randomUUID().slice(0,8)}`);
@@ -274,8 +273,7 @@ test('name preflight handles self, rename conflicts, reserved URLs and an unavai
   await page.getByRole('textbox',{name:/^Nom \*/}).fill(taken);
   await expect(page.locator('#create-name-availability')).toContainText('30 jours');
   for(const theme of ['light','dark']) {
-    await page.getByRole('button',{name:/^Thème d’affichage :/}).click();
-    await page.getByRole('button',{name:theme==='light'?/^Clair/:/^Sombre/}).click();
+    await selectDisplayTheme(page, theme==='light'?/^Clair/:/^Sombre/);
     await page.getByRole('textbox',{name:/^Nom \*/}).locator('..').screenshot({path:info.outputPath(`create-name-preflight-${theme}.png`)});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }

@@ -1,7 +1,7 @@
 <section class="inventory-page" aria-labelledby="inventory-heading">
   <h1 id="inventory-heading">Inventaire manuel</h1>
   @if (workspace.current()?.kind !== 'SHARED') {
-    <p>Choisis un Bar confirmé depuis ton profil pour accéder à son inventaire partagé.</p>
+    <p>Choisis un Bar confirmé depuis Espaces pour accéder à son inventaire partagé.</p>
   }
   <section [hidden]="workspace.current()?.kind !== 'SHARED'">
     <p class="page-note">Stock saisi à la main. Les recettes et les batchs ne le modifient pas.</p>

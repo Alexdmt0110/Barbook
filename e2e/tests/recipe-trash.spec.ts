@@ -1,4 +1,4 @@
-import { openMainNavigation } from '../fixtures/main-navigation';
+import { openMainNavigation, closeHeaderMenu } from '../fixtures/main-navigation';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -55,6 +55,7 @@ test('trash lifecycle after editing preserves content and original URL with expl
   const navigation = await openMainNavigation(page);
   expect(await navigation.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('personal-trash.png'), animations: 'disabled' });
+  await closeHeaderMenu(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await card.getByRole('button', { name: 'Restaurer', exact: true }).click();
   const restore = card.getByRole('button', { name: 'Confirmer la restauration', exact: true });

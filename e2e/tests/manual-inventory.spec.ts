@@ -1,4 +1,4 @@
-import { openMainNavigation } from '../fixtures/main-navigation';
+import { openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme } from '../fixtures/main-navigation';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { basename, join } from 'node:path';
@@ -9,11 +9,11 @@ function fixture():Fixture{return JSON.parse(execFileSync(process.execPath,['--i
 async function open(page:Page,a:Actor,f:Fixture,ip:number){
   await page.context().setExtraHTTPHeaders({'X-Forwarded-For':`192.0.2.${ip}`});
   await page.context().addCookies([{name:'barbook-session-dev',value:a.credential,url:'http://127.0.0.1',httpOnly:true,sameSite:'Lax'}]);
-  await page.goto('/cocktails');await page.getByRole('button',{name:'Compte et sécurité',exact:true}).click();
+  await page.goto('/cocktails');await openSpaces(page);
   await page.getByRole('button',{name:f.bar.name,exact:true}).click();await closed(page);
   await (await openMainNavigation(page)).getByRole('link',{name:'Inventaire',exact:true}).click();await expect(page.getByRole('heading',{name:'Inventaire manuel',exact:true})).toBeVisible();
 }
-async function closed(page:Page){await expect(page.getByRole('button',{name:'Compte et sécurité',exact:true})).toHaveAttribute('aria-expanded','false');}
+async function closed(page:Page){await expect(spacesTrigger(page)).toHaveAttribute('aria-expanded','false');}
 const card=(page:Page,name:string)=>page.getByRole('listitem',{name:`Produit ${name}`,exact:true});
 async function captureView(page:Page,path:string){
   await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));
@@ -77,16 +77,16 @@ test('two accounts count physical units, inspect authors and explain reorder sug
     await page.getByRole('button',{name:`Historique ${name}`,exact:true}).click();const history=page.getByRole('region',{name:'Historique des mouvements',exact:true});
     await expect(history.getByRole('listitem')).toHaveCount(4);await expect(history).toContainText('Fixture Alex');await expect(history).toContainText('Fixture Maël');await expect(history).toContainText('Comptage du soir');
     for(const [theme,label,accent] of [['light','Clair','#a45a2b'],['dark','Sombre','#f1b57c']]){
-      await page.getByRole('button',{name:/^Thème d’affichage :/}).click();await page.getByRole('button',{name:new RegExp(`^${label}`)}).click();
+      await selectDisplayTheme(page, new RegExp(`^${label}`));
       await expect(page.locator('html')).toHaveAttribute('data-theme',theme);await expect(page.locator('.app-shell')).toHaveCSS('--color-accent',accent);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await expect(page.getByRole('button',{name:'Actualiser l’inventaire',exact:true})).toBeEnabled();
       await expect(page.getByRole('button',{name:'Nouveau produit',exact:true})).toBeEnabled();
       await captureView(page,info.outputPath(`inventory-${theme}.png`));
       await page.getByRole('button',{name:`Régler ${name}`,exact:true}).click();await captureView(page,info.outputPath(`inventory-settings-${theme}.png`));await page.getByRole('button',{name:'Fermer cette saisie',exact:true}).click();
     }
-    await member.getByRole('button',{name:'Compte et sécurité',exact:true}).click();await member.getByRole('button',{name:'Personnel · privé',exact:true}).click();await closed(member);
+    await openSpaces(member);await member.getByRole('button',{name:'Personnel · privé',exact:true}).click();await closed(member);
     await expect((await openMainNavigation(member)).getByRole('link',{name:'Inventaire',exact:true})).toHaveCount(0);await member.goto('/inventory');
-    await expect(member.getByText('Choisis un Bar confirmé depuis ton profil pour accéder à son inventaire partagé.',{exact:true})).toBeVisible();await expect(member.getByText(name,{exact:true})).toHaveCount(0);
+    await expect(member.getByText('Choisis un Bar confirmé depuis Espaces pour accéder à son inventaire partagé.',{exact:true})).toBeVisible();await expect(member.getByText(name,{exact:true})).toHaveCount(0);
   }finally{await context.close();}
 });
 
@@ -121,7 +121,7 @@ test('membership revocation rejects an open stock intention and leaves the count
   const f=fixture(),name=`Retrait accès ${randomUUID().slice(0,8)}`;const context=await browser.newContext({viewport:info.project.use.viewport,isMobile:info.project.name==='mobile',hasTouch:info.project.name==='mobile'});const member=await context.newPage();
   try{
     await open(page,f.owner,f,info.project.name==='mobile'?236:235);await create(page,name);await open(member,f.member,f,info.project.name==='mobile'?238:237);await prepareMove(member,name,'REMOVE',1,'Ancienne intention avant retrait');
-    await page.getByRole('button',{name:'Compte et sécurité',exact:true}).click();await page.getByRole('button',{name:'Gérer les membres',exact:true}).click();page.once('dialog',d=>void d.accept());
+    await openSpaces(page);await page.getByRole('button',{name:'Gérer les membres',exact:true}).click();page.once('dialog',d=>void d.accept());
     await page.getByRole('button',{name:`Retirer ${f.member.user.email}`,exact:true}).click();await expect(page.getByText('Action confirmée. Actualise les membres et les droits avant une autre action.',{exact:true})).toBeVisible();
     await member.getByRole('button',{name:'Confirmer le mouvement',exact:true}).click();await expect(member.getByText('L’accès au Bar n’est plus confirmé. Choisis un espace autorisé.',{exact:true})).toBeVisible();await expect(member.locator('app-inventory')).toHaveCount(0);
     await page.keyboard.press('Escape');await closed(page);
@@ -129,6 +129,6 @@ test('membership revocation rejects an open stock intention and leaves the count
     await page.getByRole('button',{name:'Vérifier les droits du Bar',exact:true}).click();expect((await refreshed).status()).toBe(200);
     await expect(page.getByRole('button',{name:'Nouveau produit',exact:true})).toBeEnabled();await expect(card(page,name)).toContainText('Stock : 6 unité(s)');
     await page.getByRole('button',{name:`Historique ${name}`,exact:true}).click();await expect(page.getByRole('region',{name:'Historique des mouvements',exact:true}).getByRole('listitem')).toHaveCount(1);
-    await member.getByRole('button',{name:'Compte et sécurité',exact:true}).click();await member.getByRole('button',{name:'Personnel · privé',exact:true}).click();await closed(member);await expect((await openMainNavigation(member)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
+    await openSpaces(member);await member.getByRole('button',{name:'Personnel · privé',exact:true}).click();await closed(member);await expect((await openMainNavigation(member)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
   }finally{await context.close();}
 });
