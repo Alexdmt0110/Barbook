@@ -5,6 +5,7 @@ function menuButton(page: Page) {
 }
 
 export async function openMainNavigation(page: Page) {
+  await expect(page.locator('.app-header')).toBeVisible();
   const menu = menuButton(page);
   if (await menu.isVisible()) {
     if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
