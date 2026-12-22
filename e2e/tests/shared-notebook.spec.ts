@@ -1,4 +1,4 @@
-import { openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme, openAccount, closeHeaderMenu } from '../fixtures/main-navigation';
+import { openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme, openAccount, closeHeaderMenu, accountTrigger } from '../fixtures/main-navigation';
 import { acceptDraftNavigation, exerciseDraftQuota, loseCreationResponse } from '../fixtures/draft-journeys';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -74,6 +74,7 @@ test('two accounts select Bar from profile, share create/edit and keep Personnel
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`bar-profile-${theme}.png`), fullPage: true });
       await page.keyboard.press('Escape');
+      await expect(accountTrigger(page)).toHaveAttribute('aria-expanded', 'false');
     }
     await openSpaces(member);
     await member.getByRole('button', { name: 'Personnel · privé', exact: true }).click();

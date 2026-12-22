@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
 function menuButton(page: Page) {
   return page.getByRole('button', { name: 'Menu de navigation', exact: true });
@@ -6,10 +6,13 @@ function menuButton(page: Page) {
 
 export async function openMainNavigation(page: Page) {
   const menu = menuButton(page);
-  if (await menu.isVisible() && (await menu.getAttribute('aria-expanded')) !== 'true') {
-    await menu.click();
+  if (await menu.isVisible()) {
+    if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
   }
-  return page.getByRole('navigation', { name: 'Navigation principale' });
+  const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
+  await expect(navigation).toBeVisible();
+  return navigation;
 }
 
 export const spacesTrigger = (page: Page) => page.locator('app-spaces-panel > button');
@@ -31,8 +34,9 @@ export async function openAccount(page: Page) {
 
 export async function closeHeaderMenu(page: Page) {
   const menu = menuButton(page);
-  if (await menu.isVisible() && (await menu.getAttribute('aria-expanded')) === 'true') {
-    await menu.click();
+  if (await menu.isVisible()) {
+    if ((await menu.getAttribute('aria-expanded')) === 'true') await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
   }
 }
 
@@ -43,6 +47,7 @@ export async function selectDisplayTheme(page: Page, name: RegExp) {
   await page.getByRole('dialog', { name: 'Choisir le thème d’affichage' })
     .getByRole('button', { name }).click();
   await page.getByRole('button', { name: 'Fermer le panneau utilisateur' }).click();
+  await expect(accountTrigger(page)).toHaveAttribute('aria-expanded', 'false');
   if (spacesWereOpen) await openSpaces(page);
   else await closeHeaderMenu(page);
 }
