@@ -6,9 +6,12 @@ import { requireTestDatabase } from './helpers/test-database';
 
 // Generation only, guarded to the same disposable integration/browser environment.
 requireTestDatabase();
-const schema = readFileSync(join(__dirname, '../prisma/schema.prisma'), 'utf8')
-  .replace('  nameKey String @default("")\n', '')
-  .replace('  @@unique([workspaceId, nameKey])\n', '');
+// Keep the rollback client pinned to the historical schema. Deriving it from
+// today's schema would teach the old client about tables and roles it never knew.
+const schema = readFileSync(
+  join(__dirname, 'fixtures/schema-main8bfaef93.prisma'),
+  'utf8',
+);
 if (
   createHash('sha256').update(schema).digest('hex') !==
   '545a7abd53644ead24a6f0a6993aeb32f216ad1a66fb47892b47b861cc02bea0'

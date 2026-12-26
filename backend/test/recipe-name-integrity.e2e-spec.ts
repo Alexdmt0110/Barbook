@@ -476,6 +476,22 @@ describe('Recipe name authority and advisory HTTP checks, two real accounts', ()
         code: 'P2002',
         response: { code: 'COCKTAIL_NAME_TAKEN' },
       });
+      const retiredSlug = 'already-purged-url';
+      await prisma.cocktailRetiredSlug.create({
+        data: { workspaceId: ws, slug: retiredSlug },
+      });
+      await expect(
+        legacy.cocktail.create({
+          data: {
+            workspaceId: ws,
+            name: 'Name now available after purge',
+            slug: retiredSlug,
+            type: 'CLASSIC',
+            method: 'BUILD',
+            glass: 'Glass',
+          },
+        }),
+      ).rejects.toMatchObject({ code: 'P2002' });
       const second = await legacy.cocktail.create({
         data: {
           workspaceId: ws,
