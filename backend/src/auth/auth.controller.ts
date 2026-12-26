@@ -20,6 +20,8 @@ import { AuthResponse } from './auth.types';
 import { AuthenticatedRequest } from './authenticated-request';
 import { LogoutAllDto } from './dto/logout-all.dto';
 import { LoginDto } from './dto/login.dto';
+import { CurrentUserId } from './decorators/current-user-id.decorator';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SessionBootstrap, SessionGuard } from './guards/session.guard';
 import { issueSessionCookie } from './sessions/web-session-security';
@@ -66,6 +68,16 @@ export class AuthController {
   @UseGuards(SessionGuard)
   me(@Req() request: AuthenticatedRequest): AuthResponse | undefined {
     return request.sessionContext;
+  }
+
+  @Post('profile')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionGuard)
+  updateProfile(
+    @CurrentUserId() userId: string,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    return this.authService.updateDisplayName(userId, dto.displayName);
   }
 
   @Post('logout')

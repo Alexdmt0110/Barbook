@@ -5,7 +5,7 @@ import { accentTokens, BarAccent, barAccents, barAccentNames } from './bar-accen
   selector: 'app-bar-accent-picker',
   template: `
     <fieldset [disabled]="disabled()">
-      <legend>Couleur du bar</legend>
+      <legend>Couleur de l’espace</legend>
       <div class="palette">
         @for (key of accents; track key) {
           <label>

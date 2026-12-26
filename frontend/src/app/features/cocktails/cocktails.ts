@@ -1,3 +1,4 @@
+import { RecipePhoto } from './recipe-photo/recipe-photo';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,7 +34,7 @@ interface CocktailLoadState {
 
 @Component({
   selector: 'app-cocktails',
-  imports: [RouterLink],
+  imports: [RouterLink, RecipePhoto],
   templateUrl: './cocktails.html',
   styleUrl: './cocktails.css',
 })
@@ -123,6 +124,56 @@ export class Cocktails implements OnInit {
       label: 'Blender',
     },
   ];
+
+  readonly mobileDraft = signal<Record<string, string>>({});
+  readonly mobileFilters = computed(() => [
+    { key: 'type', title: 'Type', options: this.typeOptions, active: this.selectedType(), unavailable: false },
+    { key: 'method', title: 'Méthode', options: this.methodOptions, active: this.selectedMethod(), unavailable: false },
+    {
+      key: 'folder', title: 'Dossier', active: this.selectedFolderId(),
+      options: this.availableFolders().map(({ id, name }) => ({ value: id, label: name })),
+      unavailable: this.isLoadingOrganizationFilters() || !!this.organizationFiltersErrorMessage(),
+    },
+    {
+      key: 'tag', title: 'Tag', active: this.selectedTagId(),
+      options: this.availableTags().map(({ id, name }) => ({ value: id, label: name })),
+      unavailable: this.isLoadingOrganizationFilters() || !!this.organizationFiltersErrorMessage(),
+    },
+  ]);
+  readonly activeMobileFilters = computed(() =>
+    this.mobileFilters().flatMap(({ key, title, active, options }) => {
+      const match = options.find((option) => option.value === active);
+      return match ? [{ key, title, label: match.label }] : [];
+    }),
+  );
+
+  openFilters(panel: HTMLDialogElement): void {
+    this.mobileDraft.set(Object.fromEntries(this.mobileFilters().map(({ key, active }) => [key, active])));
+    panel.showModal();
+  }
+
+  updateFilterDraft(key: string, value: string): void {
+    this.mobileDraft.update((draft) => ({ ...draft, [key]: value }));
+  }
+
+  applyMobileFilters(panel: HTMLDialogElement): void {
+    this.applyFilterValues(this.mobileDraft());
+    panel.close();
+  }
+
+  removeMobileFilter(key: string): void {
+    const current = Object.fromEntries(this.mobileFilters().map(({ key, active }) => [key, active]));
+    this.applyFilterValues({ ...current, [key]: '' });
+  }
+
+  private applyFilterValues(values: Record<string, string>): void {
+    this.selectedType.set(this.typeOptions.find(({ value }) => value === values['type'])?.value ?? '');
+    this.selectedMethod.set(this.methodOptions.find(({ value }) => value === values['method'])?.value ?? '');
+    this.selectedFolderId.set(this.availableFolders().find(({ id }) => id === values['folder'])?.id ?? '');
+    this.selectedTagId.set(this.availableTags().find(({ id }) => id === values['tag'])?.id ?? '');
+    this.currentPage.set(1);
+    this.loadCocktails();
+  }
 
   readonly hasActiveFilters = computed(
     () =>

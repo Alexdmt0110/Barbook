@@ -2,6 +2,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import * as request from 'supertest';
+import { CocktailLifecycleService } from '../src/cocktails/cocktail-lifecycle.service';
 import { CocktailContentService } from '../src/cocktails/cocktail-content.service';
 import { PrismaService } from '../src/database/prisma.service';
 import {
@@ -68,6 +69,48 @@ describe('Personal trash lifecycle over PostgreSQL and HTTP', () => {
     alice = await createActor(app);
     bob = await createActor(app);
   });
+  it('purges expired recipes in the maintenance command but preserves recoverable and active recipes', async () => {
+    const stale = await recipe();
+    const recent = await recipe();
+    const active = await recipe();
+    await remove(stale.id).expect(200);
+    await remove(recent.id).expect(200);
+    await prisma.$executeRaw`UPDATE "Cocktail" SET
+      "deletedAt"=clock_timestamp()-interval '31 days',
+      "restoreUntil"=clock_timestamp()-interval '1 day' WHERE "id"=${stale.id}`;
+    const count = await app.get(CocktailLifecycleService).purgeExpired();
+    expect(count).toBeGreaterThanOrEqual(1);
+    expect(await prisma.cocktail.findUnique({ where: { id: stale.id } })).toBe(
+      null,
+    );
+    const retained = await prisma.cocktail.findMany({
+      where: { id: { in: [recent.id, active.id] } },
+    });
+    expect(retained.map(({ id }) => id).sort()).toEqual(
+      [recent.id, active.id].sort(),
+    );
+  });
+
+  it('prevents a concurrent restoration and purge from both succeeding', async () => {
+    const deleted = await recipe();
+    await remove(deleted.id).expect(200);
+    const outcomes = await Promise.all([
+      restore(deleted.id),
+      api()
+        .delete(`${path(deleted.id)}/purge`)
+        .set(auth())
+        .send(versions(1)),
+    ]);
+    const statuses = outcomes.map(({ status }) => status);
+    expect([
+      [200, 409],
+      [404, 204],
+    ]).toContainEqual(statuses);
+    const row = await prisma.cocktail.findUnique({ where: { id: deleted.id } });
+    if (statuses[0] === 200) expect(row?.deletedAt).toBe(null);
+    else expect(row).toBe(null);
+  });
+
   afterAll(async () => {
     try {
       if (alice && bob) {

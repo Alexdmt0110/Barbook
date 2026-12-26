@@ -15,6 +15,7 @@ enum WorkspaceKind {
 
 enum WorkspaceRole {
   OWNER
+  CO_OWNER
   MEMBER
 }
 
@@ -122,6 +123,7 @@ model Workspace {
   batchPlans BatchPlan[]
   stockProducts StockProduct[]
   stockMovements StockMovement[]
+  retiredRecipeSlugs CocktailRetiredSlug[]
 
   @@unique([creationActorId, creationRequestId])
 
@@ -204,6 +206,7 @@ model Cocktail {
   folderMemberships CocktailFolder[]
 
   batchPlans BatchPlan[]
+  photo CocktailPhoto?
 
   organizationVersion Int       @default(0)
   contentVersion      Int       @default(0)
@@ -223,6 +226,14 @@ model Cocktail {
   @@index([workspaceId, mainAlcoholId])
   @@index([workspaceId, method])
   @@index([workspaceId, deletedAt])
+}
+
+model CocktailRetiredSlug {
+  workspaceId String
+  slug        String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, slug])
 }
 
 model CocktailFolder {
@@ -382,6 +393,7 @@ model BatchPlan {
   id String @id @default(uuid())
   workspaceId String
   sourceCocktailId String
+  linkedCocktailId String?
   sourceContentVersion Int
   creatorId String
   creationRequestId String @db.Uuid
@@ -391,10 +403,17 @@ model BatchPlan {
   parameters Json
   version Int @default(0)
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
-  sourceCocktail Cocktail @relation(fields: [workspaceId, sourceCocktailId], references: [workspaceId, id], onDelete: Restrict)
+  sourceCocktail Cocktail? @relation(fields: [linkedCocktailId], references: [id], onDelete: SetNull)
   creator User @relation(fields: [creatorId], references: [id], onDelete: Restrict)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
   @@unique([creatorId, creationRequestId])
   @@index([workspaceId, updatedAt, id])
+  @@index([linkedCocktailId])
+}
+
+model CocktailPhoto {
+  cocktailId String @id
+  jpeg       Bytes
+  cocktail   Cocktail @relation(fields: [cocktailId], references: [id], onDelete: Cascade)
 }

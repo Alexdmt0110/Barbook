@@ -7,11 +7,12 @@ function menuButton(page: Page) {
 export async function openMainNavigation(page: Page) {
   await expect(page.locator('.app-header')).toBeVisible();
   const menu = menuButton(page);
+  const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
   if (await menu.isVisible()) {
     if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
+    else if (!(await navigation.isVisible())) await page.keyboard.press('Escape');
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
   }
-  const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
   await expect(navigation).toBeVisible();
   return navigation;
 }
@@ -20,23 +21,32 @@ export const spacesTrigger = (page: Page) => page.locator('app-spaces-panel > bu
 export const accountTrigger = (page: Page) => page.locator('app-account-panel > button');
 
 export async function openSpaces(page: Page) {
-  await openMainNavigation(page);
+  await expect(page.locator('.app-header')).toBeVisible();
   const trigger = spacesTrigger(page);
-  if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+  if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
+    await openMainNavigation(page);
+    await trigger.click();
+  }
   return trigger;
 }
 
 export async function openAccount(page: Page) {
-  await openMainNavigation(page);
+  await expect(page.locator('.app-header')).toBeVisible();
   const trigger = accountTrigger(page);
-  if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+  if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
+    await openMainNavigation(page);
+    await trigger.click();
+  }
   return trigger;
 }
 
 export async function closeHeaderMenu(page: Page) {
   const menu = menuButton(page);
   if (await menu.isVisible()) {
-    if ((await menu.getAttribute('aria-expanded')) === 'true') await menu.click();
+    if ((await menu.getAttribute('aria-expanded')) === 'true') {
+      await openMainNavigation(page);
+      await page.getByRole('button', { name: 'Fermer la navigation', exact: true }).click();
+    }
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
   }
 }

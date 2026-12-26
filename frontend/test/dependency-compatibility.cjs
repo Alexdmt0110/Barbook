@@ -65,3 +65,22 @@ test('Angular CLI can initialize and list its read-only local MCP tools with the
     child.kill('SIGTERM');
   }
 });
+
+test('Angular preserves nonce-protected critical CSS with the corrected HTML parser', async () => {
+  const { dirname, join } = require('node:path');
+  const root = dirname(require.resolve('@angular/build/package.json'));
+  const { InlineCriticalCssProcessor } = require(join(root, 'src/utils/index-file/inline-critical-css.js'));
+  const processor = new InlineCriticalCssProcessor({
+    minify: true,
+    readAsset: async () => '.card{color:red}.unused{color:blue}',
+  });
+  const result = await processor.process(
+    '<!doctype html><html><head><link rel="stylesheet" href="styles.css"></head><body><app-root ngCspNonce="unit-fixture"><p class="card">Barbook</p></app-root></body></html>',
+    { outputPath: process.cwd() },
+  );
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.warnings, []);
+  assert.match(result.content, /<style nonce="unit-fixture">\.card\{color:red\}<\/style>/);
+  assert.match(result.content, /<script nonce="unit-fixture">/);
+  assert.doesNotMatch(result.content, /onload=/);
+});

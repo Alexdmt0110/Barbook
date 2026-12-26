@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DraftStore } from '../../../core/drafts/draft-store.service';
 import { CocktailLifecycleService, TrashPage } from '../data-access/cocktail-lifecycle.service';
+import { WorkspaceContext } from '../../../core/workspaces/workspace-context';
 import { LifecycleAction } from './lifecycle-action';
 
 @Component({
@@ -14,8 +15,8 @@ import { LifecycleAction } from './lifecycle-action';
     <a routerLink="/cocktails">Retour à mes cocktails</a>
     <h1>Corbeille</h1>
     <p>
-      Récupération pendant 30 jours après la suppression. Après ce délai, la restauration est
-      interdite ; cela ne signifie pas que les données ont été effacées.
+      Les recettes restent récupérables pendant 30 jours après leur mise en corbeille, sauf si elles
+      sont supprimées définitivement avant. Une recette expirée ne peut plus être restaurée.
     </p>
     @if (loading()) {
       <p role="status">Chargement de la corbeille…</p>
@@ -39,6 +40,9 @@ import { LifecycleAction } from './lifecycle-action';
             } @else {
               <p>Délai de récupération expiré.</p>
             }
+            @if (workspace.current()?.kind !== 'SHARED' || workspace.canManage()) {
+              <app-lifecycle-action [recipeId]="recipe.id" [purge]="true" (purged)="load(1)" />
+            }
           </article>
         }
       </div>
@@ -59,6 +63,7 @@ import { LifecycleAction } from './lifecycle-action';
   </section>`,
 })
 export class CocktailTrash implements OnInit {
+  readonly workspace = inject(WorkspaceContext);
   private readonly api = inject(CocktailLifecycleService);
   private readonly store = inject(DraftStore);
   private readonly destroyRef = inject(DestroyRef);

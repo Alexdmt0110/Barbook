@@ -7,6 +7,7 @@ import {
   Length,
   IsEnum,
   IsInt,
+  IsIn,
   IsOptional,
   Max,
   MaxLength,
@@ -67,4 +68,21 @@ export class CreateBarDto {
 
   @IsUUID('4')
   creationRequestId!: string;
+}
+
+export class SetWorkspaceMemberRoleDto extends WorkspaceVersionDto {
+  @IsIn(['MEMBER', 'CO_OWNER'])
+  role!: 'MEMBER' | 'CO_OWNER';
+}
+
+export class WorkspaceSettingsDto extends WorkspaceVersionDto {
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @Length(1, 80)
+  name!: string;
+
+  @IsEnum(BarAccent)
+  accentKey!: BarAccent;
 }

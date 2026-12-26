@@ -277,7 +277,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
 
   await openAccount(page);
 
-  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click();
+  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click({ delay: 1100 });
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('Adresse email', { exact: true }).fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
@@ -530,7 +530,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
     await secondTab.goto('/cocktails');
     await expect(secondTab.getByRole('heading', { name, exact: true })).toBeVisible();
     await openAccount(secondTab);
-    await secondTab.getByRole('button', { name: 'Déconnexion', exact: true }).click();
+    await secondTab.getByRole('button', { name: 'Déconnexion', exact: true }).click({ delay: 1100 });
     await expect(secondTab).toHaveURL(/\/login$/);
     await expect(page).toHaveURL(/\/login\?returnUrl=/);
     await expect(page.getByRole('heading', { name: 'Créer un cocktail', exact: true })).toHaveCount(0);
@@ -553,7 +553,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
   }
   await loseCreationResponse(page, `${prefix} lost response`, fillRecipeForm, await browserHeaders(page));
   await exerciseDraftQuota(page);
-  await globalLogoutJourney(page, email, password, testInfo.outputPath('global-logout-confirmation.png'));
+  await globalLogoutJourney(page, email, password);
 });
 
 test('expired PostgreSQL session is rejected and returns to login without storing credentials', async ({
@@ -606,7 +606,7 @@ test('expired PostgreSQL session is rejected and returns to login without storin
   await expect(page.getByRole('textbox', { name: /^Nom \*/ })).toHaveValue(draftName);
   await expect(page.getByRole('spinbutton', { name: /^Quantité/ })).toHaveValue('5');
   await openAccount(page);
-  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click();
+  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click({ delay: 1100 });
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => sessionStorage.getItem('barbook.drafts.v1'))).toBeNull();
   await page.goto('/login?returnUrl=%2Fcocktails');
@@ -640,7 +640,7 @@ test('expired PostgreSQL session is rejected and returns to login without storin
   await page.getByRole('textbox', { name: /^Nom \*/ }).fill('Memory only');
   await expect(page.getByText('Stockage navigateur indisponible ou saturé.', { exact: false })).toBeVisible();
   await openAccount(page);
-  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click();
+  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click({ delay: 1100 });
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Le navigateur refuse l’effacement des brouillons enregistrés.', { exact: false })).toBeVisible();
   expect(errors).toEqual([]);

@@ -172,7 +172,7 @@ export class InventoryService {
           });
           return { product, receipt: this.publicReceipt(receipt) };
         },
-        { expectedAccessVersion: dto.expectedAccessVersion, ownerOnly: true },
+        { expectedAccessVersion: dto.expectedAccessVersion, managerOnly: true },
       )
       .catch(intentConflict);
   }
@@ -204,7 +204,7 @@ export class InventoryService {
           },
         });
       },
-      { expectedAccessVersion: dto.expectedAccessVersion, ownerOnly: true },
+      { expectedAccessVersion: dto.expectedAccessVersion, managerOnly: true },
     );
   }
 

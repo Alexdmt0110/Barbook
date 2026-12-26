@@ -1,3 +1,4 @@
+import { RecipePhotoEditor } from '../recipe-photo/recipe-photo-editor';
 import { RecipeNameAvailability } from '../recipe-name-availability/recipe-name-availability';
 import { WorkspaceContext } from '../../../core/workspaces/workspace-context';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -46,6 +47,7 @@ import { CocktailOrganizationEditor } from '../cocktail-detail/cocktail-organiza
 @Component({
   selector: 'app-cocktail-edit',
   imports: [
+    RecipePhotoEditor,
     ReactiveFormsModule,
     RouterLink,
     IngredientAutocomplete,
@@ -82,6 +84,8 @@ export class CocktailEdit implements OnInit {
   readonly draft = signal<FormDraft | null>(null);
   readonly loading = signal(true);
   readonly submitting = signal(false);
+  readonly photoJpeg = signal<string | null | undefined>(undefined);
+  readonly photoProcessing = signal(false);
   readonly comparing = signal(false);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
@@ -136,6 +140,7 @@ export class CocktailEdit implements OnInit {
     this.version = snapshot.contentVersion;
     this.accessVersion = snapshot.accessVersion;
     this.loaded.set(snapshot);
+    this.photoJpeg.set(undefined);
     this.applying = false;
   }
   private loadInitial(id: string): void {
@@ -224,6 +229,7 @@ export class CocktailEdit implements OnInit {
       !this.current() ||
       !fresh ||
       this.submitting() ||
+      this.photoProcessing() ||
       !window.confirm(
         'Abandonner toute la saisie affichée et repartir de la version serveur vérifiée ?',
       )
@@ -276,6 +282,7 @@ export class CocktailEdit implements OnInit {
     this.api
       .replacePersonalCocktailContent(loaded.id, {
         ...editContent(this.form.getRawValue()),
+        ...(this.photoJpeg() !== undefined ? { photoJpeg: this.photoJpeg() } : {}),
         expectedContentVersion: this.version,
         ...(this.accessVersion !== undefined ? { expectedAccessVersion: this.accessVersion } : {}),
       })
@@ -352,11 +359,14 @@ export class CocktailEdit implements OnInit {
     this.organization.update((recipe) => (recipe ? { ...recipe, ...result } : null));
   }
   canLeave(): boolean {
-    return (this.draft()?.canLeave() ?? true) && (this.organizationEditor()?.canLeave() ?? true);
+    return (this.draft()?.canLeave() ?? true) && (this.organizationEditor()?.canLeave() ?? true) &&
+      (this.photoJpeg() === undefined || this.submitting() ||
+        window.confirm('Quitter ce formulaire ? Le changement de photo n’est pas dans le brouillon.'));
   }
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent): void {
     this.draft()?.beforeUnload(event);
+    if (this.photoJpeg() !== undefined) event.preventDefault();
   }
   ingredientSelected(index: number, value: IngredientSuggestion): void {
     this.catalog.set(value.slug, value.defaultAbv);

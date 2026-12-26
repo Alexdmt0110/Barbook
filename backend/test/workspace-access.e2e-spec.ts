@@ -211,6 +211,114 @@ describe('Shared workspace authorization over PostgreSQL/HTTP', () => {
       ).toBe(0);
     },
   );
+  it('delegates management without allowing a co-owner to assign roles or remove the owner', async () => {
+    const w = await space();
+    const root = `/api/workspaces/${w.id}/members`;
+    const change = (
+      actor: Actor,
+      target: Actor,
+      role: string,
+      version: number,
+    ) =>
+      api()
+        .post(`${root}/${target.user.id}/role`)
+        .set(browserHeaders(actor))
+        .send({ role, expectedAccessVersion: version });
+    await change(member, member, 'CO_OWNER', 0).expect(404);
+    await change(owner, owner, 'MEMBER', 0).expect(409);
+    await change(owner, member, 'OWNER', 0).expect(400);
+    await change(owner, member, 'CO_OWNER', 0).expect(200);
+    await api()
+      .get(`/api/workspaces/${w.id}`)
+      .set(browserHeaders(member))
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ role: 'CO_OWNER', accessVersion: 1 });
+      });
+    await api().get(root).set(browserHeaders(member)).expect(200);
+    await api()
+      .post(root)
+      .set(browserHeaders(member))
+      .send({ email: stranger.user.email, expectedAccessVersion: 0 })
+      .expect(409);
+    await api()
+      .post(root)
+      .set(browserHeaders(member))
+      .send({ email: stranger.user.email, expectedAccessVersion: 1 })
+      .expect(200);
+    await change(member, stranger, 'CO_OWNER', 2).expect(404);
+    await api()
+      .post(`${root}/${owner.user.id}/revoke`)
+      .set(browserHeaders(member))
+      .send({ expectedAccessVersion: 2 })
+      .expect(409);
+    await change(owner, stranger, 'CO_OWNER', 2).expect(200);
+    await api()
+      .post(`${root}/${stranger.user.id}/revoke`)
+      .set(browserHeaders(member))
+      .send({ expectedAccessVersion: 3 })
+      .expect(404);
+    await change(owner, member, 'MEMBER', 3).expect(200);
+    await api().get(root).set(browserHeaders(member)).expect(404);
+    await api()
+      .get(`/api/workspaces/${w.id}`)
+      .set(browserHeaders(member))
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ role: 'MEMBER', accessVersion: 4 });
+      });
+  });
+
+  it('lets a co-owner update workspace presentation with an explicit version', async () => {
+    const w = await space();
+    const settings = `/api/workspaces/${w.id}/settings`;
+    const payload = {
+      name: 'Le nouveau nom',
+      accentKey: 'BLUE',
+      expectedAccessVersion: 0,
+    };
+    await api()
+      .post(settings)
+      .set(browserHeaders(member))
+      .send(payload)
+      .expect(404);
+    await api()
+      .post(`/api/workspaces/${w.id}/members/${member.user.id}/role`)
+      .set(browserHeaders(owner))
+      .send({ role: 'CO_OWNER', expectedAccessVersion: 0 })
+      .expect(200);
+    await api()
+      .post(settings)
+      .set(browserHeaders(member))
+      .send(payload)
+      .expect(409);
+    await api()
+      .post(settings)
+      .set(browserHeaders(member))
+      .send({ ...payload, expectedAccessVersion: 1 })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          id: w.id,
+          name: payload.name,
+          accentKey: 'BLUE',
+          accessVersion: 2,
+          role: 'CO_OWNER',
+        });
+      });
+    await api()
+      .get(`/api/workspaces/${w.id}`)
+      .set(browserHeaders(owner))
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          name: payload.name,
+          accentKey: 'BLUE',
+          accessVersion: 2,
+        });
+      });
+  });
+
   it('preserves OWNER, rejects unknown targets and enforces CSRF', async () => {
     const w = await space();
     await api()

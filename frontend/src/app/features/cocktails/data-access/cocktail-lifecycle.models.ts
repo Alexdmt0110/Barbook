@@ -7,6 +7,7 @@ export interface RecipeLifecycle {
   deletedAt: string | null;
   restoreUntil: string | null;
   canRestore: boolean;
+  accessVersion?: number;
 }
 export interface TrashPage {
   items: RecipeLifecycle[];

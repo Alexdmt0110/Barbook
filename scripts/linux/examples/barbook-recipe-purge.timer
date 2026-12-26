@@ -1,0 +1,10 @@
+[Unit]
+Description=Check expired Barbook cocktail trash hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=barbook-recipe-purge.service
+
+[Install]
+WantedBy=timers.target

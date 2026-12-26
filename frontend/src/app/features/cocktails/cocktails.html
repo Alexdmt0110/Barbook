@@ -49,6 +49,45 @@
         />
       </div>
 
+      <button class="mobile-filters bb-button" type="button" aria-haspopup="dialog"
+        (click)="openFilters(filterDialog)">
+        Filtres @if (activeMobileFilters().length) { ({{ activeMobileFilters().length }}) }
+      </button>
+      @if (activeMobileFilters().length) {
+        <div class="mobile-filter-summary" aria-label="Filtres appliqués">
+          @for (filter of activeMobileFilters(); track filter.key) {
+            <button type="button" class="bb-button bb-button--ghost"
+              [attr.aria-label]="'Retirer le filtre ' + filter.title + ' : ' + filter.label"
+              (click)="removeMobileFilter(filter.key)">{{ filter.label }} ×</button>
+          }
+        </div>
+      }
+      <dialog #filterDialog class="filter-sheet" aria-labelledby="filter-sheet-title">
+        <header>
+          <h2 id="filter-sheet-title">Filtres</h2>
+          <button type="button" class="bb-button bb-button--ghost" (click)="filterDialog.close()">Fermer</button>
+        </header>
+        @for (filter of mobileFilters(); track filter.key) {
+          <label class="sheet-filter">
+            {{ filter.title }}
+            <select #mobileSelect [attr.aria-label]="filter.title" [value]="mobileDraft()[filter.key] || ''"
+              [disabled]="filter.unavailable" (change)="updateFilterDraft(filter.key, mobileSelect.value)">
+              <option value="">{{ filter.unavailable ? 'Indisponible' : 'Tous' }}</option>
+              @for (option of filter.options; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (organizationFiltersErrorMessage()) {
+          <button type="button" class="bb-button" (click)="loadOrganizationFilters()">Réessayer dossiers / tags</button>
+        }
+        <footer>
+          <button type="button" class="bb-button bb-button--ghost" (click)="mobileDraft.set({})">Réinitialiser</button>
+          <button type="button" class="bb-button bb-button--primary" (click)="applyMobileFilters(filterDialog)">Voir les résultats</button>
+        </footer>
+      </dialog>
+
       <div class="filter-control">
         <label for="cocktail-type-filter">
           Type
@@ -378,15 +417,8 @@
           "
         >
           <div class="cocktail-image-wrapper">
-            <img
-              class="cocktail-image"
-              [src]="
-                cocktail.imageUrl ||
-                '/placeholder-cocktail.png'
-              "
-              [alt]="cocktail.name"
-              loading="lazy"
-            />
+            <app-recipe-photo class="cocktail-image" [url]="cocktail.imageUrl"
+              fallback="/placeholder-cocktail.png" [description]="cocktail.name" />
 
             <span class="cocktail-type">
               {{

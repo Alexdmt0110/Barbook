@@ -24,13 +24,12 @@ async function closed(page: Page) {
 }
 async function prepare(page: Page, name: string) {
   await profile(page);
-  await page.getByRole('button',{name:'Créer mon premier bar',exact:true}).click();
-  await page.getByRole('textbox',{name:'Nom du bar',exact:true}).fill(name);
+  await page.getByRole('button',{name:'+ Nouvel espace',exact:true}).click();
+  await page.getByRole('textbox',{name:'Nom de l’espace',exact:true}).fill(name);
   await page.getByRole('radio',{name:'Rouge',exact:true}).check();
-  await page.getByRole('checkbox',{name:'J’ai vérifié mes Bars et je confirme la création d’un nouvel espace.',exact:true}).check();
+  await page.getByRole('checkbox',{name:'J’ai vérifié mes espaces et je confirme la création d’un nouvel espace.',exact:true}).check();
 }
 async function mode(page: Page, label: string) {
-  await page.keyboard.press('Escape');
   await selectDisplayTheme(page, new RegExp(`^${label}`));
   await expect(page.locator('html')).toHaveAttribute('data-theme', ({Sombre:'dark',Clair:'light','Contraste élevé':'high-contrast'} as Record<string,string>)[label]);
 }
@@ -57,20 +56,21 @@ test('create Bar in profile, explicitly open it, share with another account and 
     await mode(page,'Sombre'); const personal=await tokens(page);
     await prepare(page,name);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await expect(page.getByRole('textbox',{name:'Nom du bar',exact:true})).toHaveCSS('min-height','44px');
+    await expect(page.getByRole('textbox',{name:'Nom de l’espace',exact:true})).toHaveCSS('min-height','44px');
     await page.screenshot({path:info.outputPath('create-bar-dark.png'),fullPage:true});
-    await page.getByRole('button', { name: 'Confirmer la création du Bar', exact: true }).scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'Créer l’espace', exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({path:info.outputPath('create-bar-dark-bottom.png'),fullPage:true});
     const response=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/workspaces');
-    await page.getByRole('button',{name:'Confirmer la création du Bar',exact:true}).click();
+    await page.getByRole('button',{name:'Créer l’espace',exact:true}).click();
     const created=await response; expect(created.status()).toBe(201); const bar=await created.json() as Bar;
-    await expect(page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Ouvrir le nouvel espace',exact:true})).toBeVisible();
     expect(await tokens(page)).toEqual(personal);
     await expect((await openMainNavigation(page)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true}).click();
+    await profile(page);
+    await page.getByRole('button',{name:'Ouvrir le nouvel espace',exact:true}).click();
     await closed(page);
     await expect(page.locator('[aria-label="Espace actif"]')).toContainText(name);
-    await profile(page); await expect(page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true})).toHaveCount(0);
+    await profile(page); await expect(page.getByRole('button',{name:'Ouvrir le nouvel espace',exact:true})).toHaveCount(0);
     await page.keyboard.press('Escape');
     for (const [label,key,color] of [['Sombre','dark','#ff9198'],['Clair','light','#981b28']]) {
       await mode(page,label);
@@ -79,7 +79,7 @@ test('create Bar in profile, explicitly open it, share with another account and 
       expect(current['--color-accent']).toBe(color);
       expect(contrast(current['--color-accent'],current['--color-on-accent'])).toBeGreaterThanOrEqual(4.5);
       expect(await page.locator('html').getAttribute('data-theme')).toBe(key);
-      await profile(page); await openAccount(page); await expect(page.getByRole('button',{name:'Déconnecter tous les appareils',exact:true})).toBeVisible();
+      await profile(page); await openAccount(page); await expect(page.getByRole('button',{name:'Déconnecter tous les appareils',exact:true})).toBeHidden();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       await page.screenshot({path:info.outputPath(`created-bar-${key}.png`),fullPage:true});
     }
@@ -91,6 +91,7 @@ test('create Bar in profile, explicitly open it, share with another account and 
     await expect(page.locator('.app-shell')).toHaveCSS('--color-accent','#ffd600');
     expect((await tokens(page))['--color-accent']).toBe('#ffd600');
     await mode(page,'Sombre'); await profile(page);
+    await page.getByRole('button',{name:/^Paramètres de /}).click();
     await page.getByRole('button',{name:'Gérer les membres',exact:true}).click();
     await page.getByRole('textbox',{name:'Email du membre existant',exact:true}).fill(member.user.email);
     await page.getByRole('button',{name:'Ajouter le membre',exact:true}).click();
@@ -133,14 +134,15 @@ test('lost committed Bar creation response resolves explicitly without another P
     if(route.request().method()!=='POST') return route.continue();
     posts++; const response=await route.fetch(); expect(response.status()).toBe(201); bar=await response.json() as Bar; await route.abort('failed');
   });
-  await page.getByRole('button',{name:'Confirmer la création du Bar',exact:true}).click();
+  await page.getByRole('button',{name:'Créer l’espace',exact:true}).click();
   await expect(page.getByRole('button',{name:'Vérifier cette création',exact:true})).toBeVisible();
-  expect(posts).toBe(1); await expect(page.getByRole('textbox',{name:'Nom du bar',exact:true})).toBeDisabled();
+  expect(posts).toBe(1); await expect(page.getByRole('textbox',{name:'Nom de l’espace',exact:true})).toBeDisabled();
   await expect((await openMainNavigation(page)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
+  await profile(page);
   await page.getByRole('button',{name:'Vérifier cette création',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Ouvrir le nouvel espace',exact:true})).toBeVisible();
   expect(posts).toBe(1); expect(bar?.id).toBeTruthy();
-  await page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true}).click();
+  await page.getByRole('button',{name:'Ouvrir le nouvel espace',exact:true}).click();
   await closed(page);
   await expect(page.locator('[aria-label="Espace actif"]')).toContainText(bar!.name);
   expect(posts).toBe(1);
@@ -151,11 +153,12 @@ test('creation preserves personal draft until explicit opening and accepted work
   await page.goto('/cocktails/new');
   await page.getByRole('textbox',{name:/^Nom \*/}).fill('Brouillon personnel à protéger');
   await prepare(page,`Bar et brouillon ${randomUUID().slice(0,8)}`);
-  await page.getByRole('button',{name:'Confirmer la création du Bar',exact:true}).click();
-  const open=page.getByRole('button',{name:'Ouvrir le Bar créé',exact:true}); await expect(open).toBeVisible();
+  await page.getByRole('button',{name:'Créer l’espace',exact:true}).click();
+  const open=page.getByRole('button',{name:'Ouvrir le nouvel espace',exact:true}); await expect(open).toBeVisible();
   page.once('dialog',d=>void d.dismiss()); await open.click();
-  await expect(page.getByRole('textbox',{name:/^Nom \*/})).toHaveValue('Brouillon personnel à protéger');
+  await expect(page.locator('main input[aria-labelledby="create-name-label"]')).toHaveValue('Brouillon personnel à protéger');
   await expect((await openMainNavigation(page)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();
+  await profile(page);
   page.once('dialog',d=>void d.accept()); await open.click();
   await closed(page);
   await expect((await openMainNavigation(page)).getByRole('link',{name:'Carnet Bar',exact:true})).toBeVisible();

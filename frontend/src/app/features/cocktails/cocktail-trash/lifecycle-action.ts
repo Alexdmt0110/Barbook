@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { map, Observable, Subscription } from 'rxjs';
 import { DraftLease, DraftStore } from '../../../core/drafts/draft-store.service';
 import {
   CocktailLifecycleService,
@@ -45,7 +45,11 @@ import {
         <p>
           <strong>{{ state.name }}</strong>
         </p>
-        @if (restore) {
+        @if (purge) {
+          <p>
+            Cette recette sera supprimée définitivement. Les batchs existants restent disponibles.
+          </p>
+        } @else if (restore) {
           <p>
             Restaurer cette recette dans ton carnet ? Récupération possible avant le
             {{ date(state.restoreUntil) }} UTC.
@@ -53,12 +57,23 @@ import {
         } @else {
           <p>
             Mettre cette recette en corbeille ? Tu pourras la récupérer pendant 30 jours. Elle ne
-            sera pas effacée physiquement.
+            sera plus récupérable après ce délai.
           </p>
         }
         <div class="toolbar">
-          <button type="button" class="primary" [disabled]="busy()" (click)="confirm()">
-            {{ restore ? 'Confirmer la restauration' : 'Confirmer la mise en corbeille' }}
+          <button
+            type="button"
+            [class]="purge ? 'bb-button bb-button--danger' : 'primary'"
+            [disabled]="busy()"
+            (click)="confirm()"
+          >
+            {{
+              purge
+                ? 'Confirmer la suppression définitive'
+                : restore
+                  ? 'Confirmer la restauration'
+                  : 'Confirmer la mise en corbeille'
+            }}
           </button>
           <button type="button" [disabled]="busy()" (click)="cancel()">Annuler</button>
         </div>
@@ -68,9 +83,11 @@ import {
         {{
           error()
             ? 'Vérifier l’état actuel'
-            : restore
-              ? 'Restaurer'
-              : 'Préparer la mise en corbeille'
+            : purge
+              ? 'Supprimer définitivement'
+              : restore
+                ? 'Restaurer'
+                : 'Préparer la mise en corbeille'
         }}
       </button>
     }
@@ -79,8 +96,10 @@ import {
 export class LifecycleAction implements OnChanges {
   @Input({ required: true }) recipeId = '';
   @Input() restore = false;
+  @Input() purge = false;
   @Input() autoPrepare = false;
   @Output() changed = new EventEmitter<RecipeLifecycle>();
+  @Output() purged = new EventEmitter<void>();
   private readonly api = inject(CocktailLifecycleService);
   private readonly store = inject(DraftStore);
   private readonly destroyRef = inject(DestroyRef);
@@ -120,7 +139,10 @@ export class LifecycleAction implements OnChanges {
           if (!this.current(generation) || state.id.toLowerCase() !== this.recipeId.toLowerCase())
             return;
           this.busy.set(false);
-          if ((state.deletedAt === null) === this.restore) this.result.set(state);
+          if (this.purge) {
+            if (state.deletedAt) this.prepared.set(state);
+            else this.error.set('La recette a été restaurée. Elle ne peut plus être purgée.');
+          } else if ((state.deletedAt === null) === this.restore) this.result.set(state);
           else if (this.restore && !state.canRestore)
             this.error.set(
               'Le délai de récupération est terminé. Cela ne signifie pas que les données ont été effacées.',
@@ -147,24 +169,26 @@ export class LifecycleAction implements OnChanges {
     const generation = ++this.generation;
     this.busy.set(true);
     this.error.set(null);
-    this.request = this.api
-      .change(state, this.restore)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (saved) => {
-          if (!this.current(generation)) return;
-          this.busy.set(false);
-          this.prepared.set(null);
+    const action: Observable<RecipeLifecycle | null> = this.purge
+      ? this.api.purge(state).pipe(map(() => null))
+      : this.api.change(state, this.restore);
+    this.request = action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (saved) => {
+        if (!this.current(generation)) return;
+        this.busy.set(false);
+        this.prepared.set(null);
+        if (saved) {
           this.result.set(saved);
           this.changed.emit(saved);
-        },
-        error: (error: unknown) => {
-          if (!this.current(generation)) return;
-          this.busy.set(false);
-          this.prepared.set(null);
-          this.error.set(this.message(error, true));
-        },
-      });
+        } else this.purged.emit();
+      },
+      error: (error: unknown) => {
+        if (!this.current(generation)) return;
+        this.busy.set(false);
+        this.prepared.set(null);
+        this.error.set(this.message(error, true));
+      },
+    });
   }
   date(value: string | null): string {
     return value ? new Date(value).toLocaleString('fr-FR', { timeZone: 'UTC' }) : '';
