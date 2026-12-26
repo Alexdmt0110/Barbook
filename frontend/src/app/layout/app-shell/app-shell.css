@@ -50,7 +50,7 @@
   gap: var(--space-2);
 }
 
-.main-navigation { grid-column: 2; grid-row: 1; }
+.main-navigation { grid-column: 2; grid-row: 1; flex-wrap: wrap; }
 .user-actions { grid-column: 3; grid-row: 1; justify-self: end; }
 
 .main-navigation a {

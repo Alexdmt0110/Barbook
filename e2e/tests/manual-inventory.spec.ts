@@ -1,4 +1,4 @@
-import { openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme } from '../fixtures/main-navigation';
+import { closeHeaderMenu, openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme } from '../fixtures/main-navigation';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { basename, join } from 'node:path';
@@ -125,7 +125,7 @@ test('membership revocation rejects an open stock intention and leaves the count
     await page.getByRole('button',{name:'Gérer les membres',exact:true}).click();page.once('dialog',d=>void d.accept());
     await page.getByRole('button',{name:`Retirer ${f.member.user.email}`,exact:true}).click();await expect(page.getByText('Action confirmée. Actualise les membres et les droits avant une autre action.',{exact:true})).toBeVisible();
     await member.getByRole('button',{name:'Confirmer le mouvement',exact:true}).click();await expect(member.getByText('L’accès au Bar n’est plus confirmé. Choisis un espace autorisé.',{exact:true})).toBeVisible();await expect(member.locator('app-inventory')).toHaveCount(0);
-    await page.keyboard.press('Escape');await closed(page);
+    await page.keyboard.press('Escape');await closed(page);await closeHeaderMenu(page);
     const refreshed=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===`/api/workspaces/${f.bar.id}/inventory/products`);
     await page.getByRole('button',{name:'Vérifier les droits du Bar',exact:true}).click();expect((await refreshed).status()).toBe(200);
     await expect(page.getByRole('button',{name:'Nouveau produit',exact:true})).toBeEnabled();await expect(card(page,name)).toContainText('Stock : 6 unité(s)');

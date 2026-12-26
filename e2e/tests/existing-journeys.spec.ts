@@ -246,8 +246,20 @@ test('register, create, classify, manage folders and log back in', async ({ page
     );
   });
   await page.getByRole('searchbox', { name: 'Rechercher', exact: true }).fill(prefix);
-  await page.getByLabel('Dossier', { exact: true }).selectOption(folder.id);
-  await page.getByLabel('Tag', { exact: true }).selectOption(detail.tags[0].id);
+  const mobileFilter = page.getByRole('button', { name: /^Filtres/ });
+  const selectFilters = async (folderId: string, tagId?: string) => {
+    if (await mobileFilter.isVisible()) {
+      await mobileFilter.click();
+      const panel = page.getByRole('dialog', { name: 'Filtres', exact: true });
+      await panel.getByRole('combobox', { name: 'Dossier', exact: true }).selectOption(folderId);
+      if (tagId) await panel.getByRole('combobox', { name: 'Tag', exact: true }).selectOption(tagId);
+      await panel.getByRole('button', { name: 'Voir les résultats', exact: true }).click();
+    } else {
+      await page.getByRole('combobox', { name: 'Dossier', exact: true }).selectOption(folderId);
+      if (tagId) await page.getByRole('combobox', { name: 'Tag', exact: true }).selectOption(tagId);
+    }
+  };
+  await selectFilters(folder.id, detail.tags[0].id);
   const filtered = (await (await filteredResponse).json()) as {
     total: number;
     items: { id: string }[];
@@ -267,7 +279,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
       url.searchParams.get('tagId') === detail.tags[0].id
     );
   });
-  await page.getByLabel('Dossier', { exact: true }).selectOption(folders[1].id);
+  await selectFilters(folders[1].id);
   const secondList = (await (await secondFilter).json()) as {
     total: number;
     items: { id: string }[];
