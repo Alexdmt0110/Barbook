@@ -7,7 +7,7 @@ import { AuthService } from '../auth/auth.service';
 import { WorkspaceContext } from './workspace-context';
 interface Member {
   userId: string;
-  role: 'OWNER' | 'MEMBER';
+  role: 'OWNER' | 'CO_OWNER' | 'MEMBER';
   user: { displayName: string; email: string };
 }
 interface MemberPage {
@@ -20,7 +20,7 @@ interface MemberPage {
   selector: 'app-workspace-members',
   imports: [ReactiveFormsModule],
   template: `
-    @if (workspace.current()?.kind === 'SHARED' && workspace.current()?.role === 'OWNER') {
+    @if (workspace.current()?.kind === 'SHARED' && workspace.canManage()) {
       <section aria-label="Gestion des membres du Bar">
         <button
           class="bb-button bb-button--ghost"
@@ -41,9 +41,29 @@ interface MemberPage {
             @for (member of members(); track member.userId) {
               <li>
                 <span
-                  >{{ member.user.displayName }} · {{ member.user.email }} · {{ member.role }}</span
+                  >{{ member.user.displayName }} · {{ member.user.email }} ·
+                  {{
+                    member.role === 'OWNER'
+                      ? 'Propriétaire'
+                      : member.role === 'CO_OWNER'
+                        ? 'Copropriétaire'
+                        : 'Membre'
+                  }}</span
                 >
-                @if (member.role === 'MEMBER') {
+                @if (workspace.current()?.role === 'OWNER' && member.role !== 'OWNER') {
+                  <button
+                    type="button"
+                    class="bb-button bb-button--ghost"
+                    [disabled]="pending() || uncertain() || version() === null"
+                    (click)="setRole(member)"
+                  >
+                    {{ member.role === 'MEMBER' ? 'Nommer copropriétaire' : 'Repasser membre' }}
+                  </button>
+                }
+                @if (
+                  member.role === 'MEMBER' ||
+                  (member.role === 'CO_OWNER' && workspace.current()?.role === 'OWNER')
+                ) {
                   <button
                     type="button"
                     class="bb-button bb-button--danger"
@@ -215,7 +235,7 @@ export class WorkspaceMembers {
     if (
       this.pending() ||
       this.workspace.current()?.kind !== 'SHARED' ||
-      this.workspace.current()?.role !== 'OWNER'
+      !this.workspace.canManage()
     )
       return;
     const scope = this.workspace.current();
@@ -266,6 +286,14 @@ export class WorkspaceMembers {
     if (!window.confirm(`Retirer l’accès de ${member.user.email} à ce Bar ?`)) return;
     this.command(`members/${encodeURIComponent(member.userId)}/revoke`, {});
   }
+  setRole(member: Member): void {
+    if (this.workspace.current()?.role !== 'OWNER' || member.role === 'OWNER') return;
+    const role = member.role === 'CO_OWNER' ? 'MEMBER' : 'CO_OWNER';
+    const label = role === 'CO_OWNER' ? 'copropriétaire' : 'membre';
+    if (!window.confirm(`Donner le rôle « ${label} » à ${member.user.displayName} ?`)) return;
+    this.command(`members/${encodeURIComponent(member.userId)}/role`, { role });
+  }
+
   private command(resource: string, body: object): void {
     const version = this.version();
     const scope = this.workspace.current();
@@ -274,7 +302,7 @@ export class WorkspaceMembers {
       this.uncertain() ||
       version === null ||
       this.workspace.current()?.kind !== 'SHARED' ||
-      this.workspace.current()?.role !== 'OWNER'
+      !this.workspace.canManage()
     )
       return;
     this.pending.set(true);
@@ -330,7 +358,7 @@ export class WorkspaceMembers {
           this.pending.set(false);
           if (
             this.workspace.current()?.kind === 'SHARED' &&
-            this.workspace.current()?.role === 'OWNER' &&
+            this.workspace.canManage() &&
             this.workspace.current()?.id === scope?.id &&
             this.workspace.current()?.userId === scope?.userId
           ) {

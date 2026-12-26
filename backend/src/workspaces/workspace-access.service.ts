@@ -12,6 +12,16 @@ export interface SharedWorkspaceContext {
 }
 
 /** Membership and business work share the same lock/transaction as revocation. */
+export function canManageWorkspace(role: WorkspaceRole): boolean {
+  return role === 'OWNER' || role === 'CO_OWNER';
+}
+
+type AccessCommand = {
+  expectedAccessVersion?: number | null;
+  ownerOnly?: boolean;
+  managerOnly?: boolean;
+};
+
 @Injectable()
 export class WorkspaceAccessService {
   constructor(private readonly prisma: PrismaService) {}
@@ -23,7 +33,7 @@ export class WorkspaceAccessService {
       tx: Prisma.TransactionClient,
       context: SharedWorkspaceContext,
     ) => Promise<T>,
-    command?: { expectedAccessVersion?: number | null; ownerOnly?: boolean },
+    command?: AccessCommand,
   ): Promise<T> {
     return this.prisma.$transaction((tx) =>
       this.inTransaction(tx, userId, workspaceId, operation, command),
@@ -38,7 +48,7 @@ export class WorkspaceAccessService {
       tx: Prisma.TransactionClient,
       context: SharedWorkspaceContext,
     ) => Promise<T>,
-    command?: { expectedAccessVersion?: number | null; ownerOnly?: boolean },
+    command?: AccessCommand,
   ): Promise<T> {
     const rows = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id" FROM "Workspace" WHERE "id"=${workspaceId} AND "kind"='SHARED' FOR NO KEY UPDATE
@@ -51,7 +61,8 @@ export class WorkspaceAccessService {
     if (
       !member ||
       member.revokedAt ||
-      (command?.ownerOnly && member.role !== 'OWNER')
+      (command?.ownerOnly && member.role !== 'OWNER') ||
+      (command?.managerOnly && !canManageWorkspace(member.role))
     )
       throw new NotFoundException('Workspace unavailable.');
     if (command)

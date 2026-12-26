@@ -21,7 +21,7 @@ interface Intent {
   selector: 'app-bar-create',
   imports: [FormsModule, BarAccentPicker],
   template: `
-    @if (!editing()) {
+    @if (!editing() && !externalTrigger()) {
       <button
         type="button"
         class="bb-button"
@@ -30,15 +30,15 @@ interface Intent {
       >
         {{ first() ? 'Créer mon premier bar' : 'Créer un bar' }}
       </button>
-    } @else {
-      <section aria-label="Créer un Bar">
-        <h4>Créer un Bar</h4>
+    } @else if (editing()) {
+      <section aria-label="Créer un espace">
+        <h4>Créer un espace</h4>
         <p>
           Crée un espace pour ton équipe. Ton carnet personnel reste privé.
         </p>
         @if (!result()) {
           <form (ngSubmit)="create()">
-            <label for="bar-name">Nom du bar</label>
+            <label for="bar-name">Nom de l’espace</label>
             <input
               id="bar-name"
               name="barName"
@@ -57,14 +57,14 @@ interface Intent {
                 name="barConfirmation"
                 [(ngModel)]="confirmed"
                 [disabled]="busy() || uncertain()"
-              />J’ai vérifié mes Bars et je confirme la création d’un nouvel espace.</label
+              />J’ai vérifié mes espaces et je confirme la création d’un nouvel espace.</label
             >
             <button
               type="submit"
               class="bb-button bb-button--primary"
               [disabled]="busy() || uncertain() || !confirmed || !name.trim()"
             >
-              Confirmer la création du Bar
+              Créer l’espace
             </button>
           </form>
         }
@@ -76,7 +76,7 @@ interface Intent {
         }
         @if (uncertain()) {
           <p>
-            Le Bar peut déjà exister. Aucun nouvel envoi automatique. Vérifie le résultat de cette
+            L’espace peut déjà exister. Aucun nouvel envoi automatique. Vérifie le résultat de cette
             intention avant toute autre création.
           </p>
           <button type="button" class="bb-button" [disabled]="busy()" (click)="inspect()">
@@ -104,7 +104,7 @@ interface Intent {
             [disabled]="workspace.pendingCommands() > 0 || workspace.transitioning()"
             (click)="open.emit(bar.id)"
           >
-            Ouvrir le Bar créé
+            Ouvrir le nouvel espace
           </button>
         }
         @if (!busy() && !uncertain()) {
@@ -158,6 +158,7 @@ interface Intent {
 })
 export class BarCreate {
   readonly first = input(false);
+  readonly externalTrigger = input(false);
   readonly created = output<void>();
   readonly open = output<string>();
   readonly workspace = inject(WorkspaceContext);

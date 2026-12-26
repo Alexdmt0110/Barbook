@@ -49,6 +49,39 @@ describe('Real web cookie sessions and server CSRF', () => {
     expect(result.headers['cache-control']).toBe('no-store');
     expect(result.headers['set-cookie']).toBeUndefined();
   });
+  it('updates only the authenticated display name with the original session intact', async () => {
+    const actor = await createActor(app);
+    const headers = browserHeaders(actor);
+    const profile = () => api().post('/api/auth/profile');
+    await profile()
+      .set({ ...headers, 'X-Barbook-CSRF': bob.csrfToken })
+      .send({ displayName: 'Non autorisé' })
+      .expect(403);
+    await profile()
+      .set(headers)
+      .send({ displayName: 'Valide', email: 'other@example.test' })
+      .expect(400);
+    await profile().set(headers).send({ displayName: '   ' }).expect(400);
+    await profile()
+      .set(headers)
+      .send({ displayName: '  Nouveau nom  ' })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toEqual({ id: actor.user.id, displayName: 'Nouveau nom' });
+      });
+    await api()
+      .get('/api/auth/me')
+      .set(headers)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toEqual({
+          user: { ...actor.user, displayName: 'Nouveau nom' },
+          workspaceId: actor.workspaceId,
+          csrfToken: actor.csrfToken,
+        });
+      });
+  });
+
   it.each([
     'cookie only',
     'missing csrf',

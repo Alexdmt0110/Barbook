@@ -127,6 +127,7 @@ export interface CreateCocktailGarnishRequest {
 }
 
 export interface CreateCocktailRequest {
+  photoJpeg?: string | null;
   expectedAccessVersion?: number;
   name: string;
   type: CocktailType;

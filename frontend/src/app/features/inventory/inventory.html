@@ -30,7 +30,7 @@
       >
         Vérifier les droits du Bar
       </button>
-      @if (workspace.current()?.role === 'OWNER') {
+      @if (workspace.canManage()) {
         <button type="button" class="bb-button bb-button--primary" [disabled]="!canAct()" (click)="begin('create')">
           Nouveau produit
         </button>
@@ -84,7 +84,7 @@
               >
                 Compter {{ product.name }}
               </button>
-              @if (workspace.current()?.role === 'OWNER') {
+              @if (workspace.canManage()) {
                 <button
                   class="bb-button"
                   type="button"

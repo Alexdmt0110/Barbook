@@ -18,8 +18,18 @@
           <path [attr.d]="navigationOpen() ? 'M6 6l12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16'" />
         </svg>
       </button>
-      <div id="header-drawer" class="header-drawer" [class.mobile-open]="navigationOpen()"
+      @if (navigationOpen()) {
+        <button type="button" class="drawer-backdrop" tabindex="-1"
+          aria-label="Fermer le menu" (click)="closeNavigation('menu')"></button>
+      }
+      <div #drawer id="header-drawer" class="header-drawer" tabindex="-1"
+        (keydown)="onDrawerKey($event)" [class.mobile-open]="navigationOpen()"
         [class.account-recovery]="authService.globalLogoutUncertain()">
+      <div class="drawer-heading">
+        <span>Navigation</span>
+        <button #drawerClose type="button" class="menu-button" aria-label="Fermer la navigation"
+          (click)="closeNavigation('menu')" (keydown.escape)="closeNavigation('menu')">×</button>
+      </div>
       <nav id="main-navigation" class="main-navigation" aria-label="Navigation principale"
         tabindex="-1" (keydown.escape)="closeNavigation('menu')">
         <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')"
@@ -29,6 +39,7 @@
         </a>
         @if (workspace.current()?.kind === 'SHARED') {
           <a routerLink="/inventory" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Inventaire</a>
+          <a routerLink="/trash" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Corbeille</a>
           <a routerLink="/batch-plans" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Batchs</a>
         } @else if (workspace.current()?.kind === 'PERSONAL') {
           <a routerLink="/folders" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Dossiers</a>
@@ -37,7 +48,7 @@
       </nav>
       <div class="user-actions">
         <app-spaces-panel #spaces (didOpen)="account.close(false)"
-          (selected)="closeNavigation('main')" (dismissed)="closeNavigation('menu')" />
+          (selected)="closeNavigation('main')" />
         <app-account-panel #account (didOpen)="spaces.close(false)" (logoutRequested)="logout()" />
       </div>
       </div>
@@ -45,7 +56,7 @@
     </div>
   </header>
 
-  <main #mainContent tabindex="-1" class="app-content" [attr.inert]="workspace.transitioning() ? '' : null">
+  <main #mainContent tabindex="-1" class="app-content" [attr.inert]="workspace.transitioning() || navigationOpen() ? '' : null">
     @if (workspace.error()) {
       <p class="shell-notice" role="alert">{{ workspace.error() }}</p>
     }

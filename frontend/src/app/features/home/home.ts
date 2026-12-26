@@ -1,3 +1,4 @@
+import { RecipePhoto } from '../cocktails/recipe-photo/recipe-photo';
 import { Component, computed, effect, inject, Injectable, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable, of, switchMap, tap } from 'rxjs';
@@ -49,7 +50,7 @@ type FeatureState =
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, RecipePhoto],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -60,6 +61,11 @@ export class Home {
   readonly title = computed(() =>
     this.shared() ? (this.workspace.current()?.name ?? 'Mon bar') : 'Mon carnet',
   );
+  readonly intro = [
+    'Et si on préparait celui-là ?',
+    'Voyons ce qu’on a de bon.',
+    'Une idée pour le prochain verre.',
+  ][Math.floor(Math.random() * 3)];
   readonly state = signal<FeatureState>({ kind: 'loading' });
   readonly methodLabel = recipeMethodLabel;
   readonly measurement = formatRecipeMeasurement;

@@ -45,13 +45,13 @@ describe('Profile workspace catalogue', () => {
   it('pins Personnel separately and distinguishes a genuinely empty Bar list from loading', () => {
     const f = setup();
     const host = f.nativeElement as HTMLElement;
-    expect(host.textContent).not.toContain('aucun Bar');
+    expect(host.textContent).not.toContain('pas encore d’espace partagé');
     const request = http.expectOne((r) => r.url === '/api/workspaces');
     expect(request.request.params.get('kind')).toBe('SHARED');
     request.flush({ items: [], total: 0, page: 1, pageSize: 25 });
     f.detectChanges();
-    expect(host.textContent).toContain('aucun Bar');
-    expect(host.querySelector('button')?.textContent).toContain('Personnel · privé');
+    expect(host.textContent).toContain('pas encore d’espace partagé');
+    expect(host.querySelector('.space-row')?.textContent).toContain('Personnel · privé');
   });
   it('reports a catalogue error instead of presenting first-Bar eligibility', () => {
     const f = setup();
@@ -61,7 +61,7 @@ describe('Profile workspace catalogue', () => {
     f.detectChanges();
     const host = f.nativeElement as HTMLElement;
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('n’est pas disponible');
-    expect(host.textContent).not.toContain('aucun Bar');
+    expect(host.textContent).not.toContain('pas encore d’espace partagé');
   });
   it('preserves total across an empty later page and does not imply zero membership', () => {
     const f = setup();
@@ -75,7 +75,7 @@ describe('Profile workspace catalogue', () => {
     second.flush({ items: [], total: 2, page: 2, pageSize: 1 });
     f.detectChanges();
     expect(f.componentInstance.total()).toBe(2);
-    expect((f.nativeElement as HTMLElement).textContent).not.toContain('aucun Bar');
+    expect((f.nativeElement as HTMLElement).textContent).not.toContain('pas encore d’espace partagé');
   });
   it('removes catalogue names on logout and ignores an earlier pending response', () => {
     const f = setup();

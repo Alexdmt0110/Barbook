@@ -118,6 +118,41 @@ export class AuthService {
     }
   }
 
+  updateDisplayName(displayName: string): Observable<void> {
+    return defer(() => {
+      const current = this.session();
+      const epoch = this.generation;
+      if (!current || this.logoutPending() || this.logoutUncertain()) {
+        return throwError(() => new Error('La session doit être confirmée.'));
+      }
+      return this.http
+        .post<{ id: string; displayName: string }>(
+          '/api/auth/profile',
+          { displayName },
+          { context: new HttpContext().set(AUTH_SNAPSHOT, current) },
+        )
+        .pipe(
+          map((profile) => {
+            const session = this.session();
+            if (
+              epoch !== this.generation ||
+              !session ||
+              !this.sameContext(current, session) ||
+              current.csrfToken !== session.csrfToken ||
+              profile.id !== session.user.id
+            )
+              throw new Error('La session a changé.');
+            const updated = {
+              ...session,
+              user: { ...session.user, displayName: profile.displayName },
+            };
+            this.lastConfirmed = updated;
+            this.session.set(updated);
+          }),
+        );
+    });
+  }
+
   logout(): Observable<void> {
     return this.requestLogout(false);
   }

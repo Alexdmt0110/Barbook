@@ -1,5 +1,5 @@
 import { BarCreate } from './bar-create';
-import { WorkspaceMembers } from './workspace-members';
+import { WorkspaceSettings } from './workspace-settings';
 import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,45 +23,57 @@ interface BarPage {
 
 @Component({
   selector: 'app-workspace-switcher',
-  imports: [WorkspaceMembers, BarCreate],
+  imports: [WorkspaceSettings, BarCreate],
   template: `
     @if (auth.snapshot()) {
       <section aria-labelledby="workspace-heading">
-        <h3 id="workspace-heading">Mes espaces</h3>
-        <p>
-          Le carnet Personnel reste privé. Choisis explicitement le carnet que tu souhaites ouvrir.
-        </p>
-        @if (auth.snapshot(); as session) {
-          <button
-            type="button"
-            class="bb-button"
-            [attr.aria-pressed]="workspace.current()?.kind === 'PERSONAL'"
-            [disabled]="workspace.transitioning() || workspace.pendingCommands() > 0"
-            (click)="select(session.workspaceId)"
-          >
-            Personnel · privé
-          </button>
-        }
-        @if (loading()) {
-          <p role="status">Chargement des Bars…</p>
-        }
-        <ul aria-label="Bars dont tu es membre">
+        <div class="spaces-list-heading">
+          <h3 id="workspace-heading">{{ settingsOpen() ? 'Paramètres de ' + workspace.current()?.name : 'Mes espaces' }}</h3>
+          @if (!settingsOpen() && !barCreation.editing() && !loading() && !error()) {
+            <button type="button" class="bb-button bb-button--primary"
+              [disabled]="workspace.pendingCommands() > 0 || workspace.transitioning()"
+              (click)="barCreation.start()">+ Nouvel espace</button>
+          }
+        </div>
+        @if (settingsOpen()) {
+          <button type="button" class="bb-button bb-button--ghost" (click)="settingsOpen.set(false)">← Mes espaces</button>
+          <app-workspace-settings (saved)="load(true)" />
+        } @else {
+        <ul aria-label="Mes espaces">
+          @if (auth.snapshot(); as session) {
+            <li class="shared-row">
+              <button type="button" class="bb-button space-row"
+                [attr.aria-pressed]="workspace.current()?.kind === 'PERSONAL'"
+                [disabled]="workspace.transitioning() || workspace.pendingCommands() > 0"
+                (click)="select(session.workspaceId)">
+                <span>Personnel <small>· privé</small></span>
+                @if (workspace.current()?.kind === 'PERSONAL') { <span aria-hidden="true">✓</span> }
+              </button>
+            </li>
+          }
+
           @for (bar of bars(); track bar.id) {
             <li>
               <button
                 type="button"
-                class="bb-button"
+                class="bb-button space-row"
                 [attr.aria-pressed]="workspace.current()?.id === bar.id"
                 [disabled]="workspace.transitioning() || workspace.pendingCommands() > 0"
                 (click)="select(bar.id)"
               >
-                {{ bar.name }}
+                <span>{{ bar.name }}</span>
+                @if (workspace.current()?.id === bar.id) { <span aria-hidden="true">✓</span> }
               </button>
+              @if (workspace.current()?.id === bar.id && workspace.canManage()) {
+                <button type="button" class="bb-button bb-button--ghost space-settings"
+                  [attr.aria-label]="'Paramètres de ' + bar.name" (click)="settingsOpen.set(true)">⚙</button>
+              }
             </li>
           }
         </ul>
+        @if (loading()) { <p role="status">Chargement des espaces…</p> }
         @if (!loading() && total() === 0 && !error()) {
-          <p>Tu n’appartiens encore à aucun Bar.</p>
+          <p>Tu n’as pas encore d’espace partagé.</p>
         }
         @if (bars().length < total()) {
           <button
@@ -70,7 +82,7 @@ interface BarPage {
             [disabled]="loading()"
             (click)="load(false)"
           >
-            Voir les autres Bars
+            Voir les autres espaces
           </button>
         }
         @if (error()) {
@@ -92,26 +104,28 @@ interface BarPage {
         @if (workspace.transitioning()) {
           <p role="status">Vérification et ouverture de l’espace…</p>
         }
+        }
         <app-bar-create
           #barCreation
-          [hidden]="loading() || !!error()"
+          [externalTrigger]="true"
+          [hidden]="settingsOpen() || loading() || !!error()"
           [first]="total() === 0"
           (created)="load(true)"
           (open)="select($event, barCreation)"
         />
-        <app-workspace-members />
       </section>
     }
   `,
   styles: `
     section {
-      margin-block: var(--space-6);
-      padding-block: var(--space-4);
-      border-block: 1px solid var(--color-border);
+      margin-block-start: var(--space-3);
     }
-    h3 {
-      margin-top: 0;
-    }
+    h3 { margin: 0; font-size: 1rem; }
+    .spaces-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+    .space-row { justify-content: space-between; width: 100%; text-align: start; }
+    .space-row small { color: var(--color-text-muted); }
+    .shared-row { display: flex; gap: .35rem; }
+    .space-settings { flex: 0 0 44px; padding: 0; }
     ul {
       list-style: none;
       padding: 0;
@@ -140,6 +154,7 @@ export class WorkspaceSwitcher {
   private readonly destroy = inject(DestroyRef);
   readonly bars = signal<BarReference[]>([]);
   readonly loading = signal(false);
+  readonly settingsOpen = signal(false);
   readonly total = signal(0);
   readonly error = signal<string | null>(null);
   private page = 0;
@@ -154,6 +169,7 @@ export class WorkspaceSwitcher {
         this.loading.set(false);
         this.error.set(null);
       } else if (this.opened()) this.load(true);
+      else this.settingsOpen.set(false);
     });
   }
   load(reset: boolean): void {
@@ -194,10 +210,12 @@ export class WorkspaceSwitcher {
   }
   select(id: string, creation?: BarCreate): void {
     this.error.set(null);
+    const from = this.router.url.split(/[?#]/, 1)[0];
+    const target = from === '/cocktails' || from === '/trash' ? from : '/';
     this.workspace
       .select(id, async () => {
         const left = this.router.url === '/' || (await this.router.navigateByUrl('/'));
-        return left && (await this.router.navigateByUrl('/cocktails'));
+        return left && (target === '/' || (await this.router.navigateByUrl(target)));
       })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({

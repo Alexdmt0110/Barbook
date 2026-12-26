@@ -1,19 +1,25 @@
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { ThemeSwitcher } from '../../shared/ui/theme-switcher/theme-switcher';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   ViewChild,
   inject,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { GlobalLogout } from '../../core/auth/global-logout';
 
 @Component({
   selector: 'app-account-panel',
-  imports: [GlobalLogout, ThemeSwitcher],
+  host: { '[class.subview-open]': 'visible()' },
+  imports: [GlobalLogout, ThemeSwitcher, ReactiveFormsModule],
   template: `
     <button
       #trigger
@@ -40,11 +46,13 @@ import { GlobalLogout } from '../../core/auth/global-logout';
         <h2>Compte et sécurité</h2>
         <button
           type="button"
+          #mobileBack
           class="close-panel bb-button bb-button--ghost"
           aria-label="Fermer le panneau utilisateur"
           [disabled]="auth.globalLogoutUncertain()"
           (click)="close()"
         >
+          <span class="mobile-back">← Retour</span>
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
@@ -61,20 +69,70 @@ import { GlobalLogout } from '../../core/auth/global-logout';
         <div class="account-identity">
           <strong>{{ user.displayName }}</strong>
           <span>{{ user.email }}</span>
+          @if (!auth.globalLogoutUncertain()) {
+            @if (editingName()) {
+              <form class="profile-form" (submit)="saveName($event)">
+                <label for="profile-display-name">Nom affiché</label>
+                <input
+                  id="profile-display-name"
+                  [formControl]="name"
+                  maxlength="80"
+                  autocomplete="nickname"
+                  [readonly]="profilePending()"
+                />
+                <div class="profile-actions">
+                  <button
+                    type="submit"
+                    class="bb-button bb-button--primary"
+                    [disabled]="name.invalid || profilePending()"
+                  >
+                    Enregistrer
+                  </button>
+                  <button
+                    type="button"
+                    class="bb-button bb-button--ghost"
+                    [disabled]="profilePending()"
+                    (click)="editingName.set(false)"
+                  >
+                    Annuler
+                  </button>
+                </div>
+                @if (profileError()) {
+                  <p role="alert">{{ profileError() }}</p>
+                }
+              </form>
+            } @else {
+              <button
+                type="button"
+                class="bb-button bb-button--ghost"
+                (click)="editName(user.displayName)"
+              >
+                Modifier le nom
+              </button>
+            }
+          }
         </div>
       }
       <div class="account-settings">
         <app-theme-switcher class="in-account" />
         <button
           type="button"
-          class="bb-button bb-button--ghost"
+          class="bb-button bb-button--danger logout-button"
+          [class.holding]="holdingLogout()"
           [disabled]="auth.logoutPending() || auth.globalLogoutUncertain()"
-          (click)="logoutRequested.emit()"
+          aria-describedby="logout-instructions"
+          (pointerdown)="beginLogoutHold($event)"
+          (pointerup)="cancelLogoutHold()"
+          (pointercancel)="cancelLogoutHold()"
+          (lostpointercapture)="cancelLogoutHold()"
+          (blur)="cancelLogoutHold()"
+          (click)="confirmKeyboardLogout($event)"
         >
-          Déconnexion
+          <span>Déconnexion</span>
         </button>
+        <p id="logout-instructions">Maintiens le bouton pour te déconnecter.</p>
       </div>
-      <app-global-logout />
+      <app-global-logout [hidden]="!auth.globalLogoutUncertain()" />
     </section>
   `,
   styles: `
@@ -100,6 +158,63 @@ import { GlobalLogout } from '../../core/auth/global-logout';
       gap: var(--space-2);
       margin-bottom: var(--space-4);
       justify-items: start;
+    }
+    .profile-form,
+    .profile-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .profile-form {
+      flex-direction: column;
+    }
+    .profile-form input {
+      min-height: 44px;
+      padding: 0.5rem;
+      color: inherit;
+      background: var(--color-surface-solid);
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-control);
+    }
+    #logout-instructions {
+      margin: 0;
+      color: var(--color-text-muted);
+      font-size: 0.85rem;
+    }
+    app-global-logout[hidden] {
+      display: none;
+    }
+    .logout-button {
+      position: relative;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .logout-button span {
+      position: relative;
+    }
+    .logout-button::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: currentColor;
+      opacity: 0.14;
+      transform: scaleX(0);
+      transform-origin: left center;
+    }
+    .logout-button.holding::before {
+      animation: logout-progress 1s linear forwards;
+    }
+    @keyframes logout-progress {
+      to {
+        transform: scaleX(1);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .logout-button.holding::before {
+        animation: none;
+        transform: scaleX(1);
+      }
     }
     .initial {
       display: grid;
@@ -165,7 +280,21 @@ import { GlobalLogout } from '../../core/auth/global-logout';
       font-size: 0.875rem;
       color: var(--color-text-muted);
     }
+    .mobile-back {
+      display: none;
+    }
     @media (max-width: 900px) {
+      .mobile-back {
+        display: inline;
+      }
+      .close-panel {
+        width: auto;
+        padding-inline: 0.65rem;
+      }
+      .close-panel svg,
+      :host(.subview-open) .account-trigger {
+        display: none;
+      }
       .account-trigger {
         width: 100%;
         justify-content: space-between;
@@ -182,7 +311,10 @@ import { GlobalLogout } from '../../core/auth/global-logout';
         max-width: 100%;
         min-width: 0;
         max-height: none;
-        margin-block-start: var(--space-2);
+        margin-block-start: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
         box-shadow: none;
       }
     }
@@ -191,10 +323,84 @@ import { GlobalLogout } from '../../core/auth/global-logout';
 export class AccountPanel {
   readonly auth = inject(AuthService);
   readonly opened = signal(false);
+  readonly mobileBack = viewChild<ElementRef<HTMLButtonElement>>('mobileBack');
   readonly didOpen = output<void>();
   readonly logoutRequested = output<void>();
   @ViewChild(GlobalLogout) security?: GlobalLogout;
   @ViewChild('trigger') trigger?: ElementRef<HTMLButtonElement>;
+  private readonly destroy = inject(DestroyRef);
+  readonly name = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.minLength(2), Validators.maxLength(80)],
+  });
+  readonly editingName = signal(false);
+  readonly profilePending = signal(false);
+  readonly profileError = signal<string | null>(null);
+  readonly holdingLogout = signal(false);
+  private logoutTimer?: ReturnType<typeof setTimeout>;
+  constructor() {
+    this.destroy.onDestroy(() => this.cancelLogoutHold());
+  }
+
+  editName(currentName: string): void {
+    this.profileError.set(null);
+    this.name.reset(currentName);
+    this.editingName.set(true);
+  }
+
+  saveName(event: Event): void {
+    event.preventDefault();
+    const value = this.name.value.trim();
+    if (this.profilePending() || value.length < 2 || value.length > 80) return;
+    this.profilePending.set(true);
+    this.profileError.set(null);
+    this.auth
+      .updateDisplayName(value)
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.profilePending.set(false)),
+      )
+      .subscribe({
+        next: () => this.editingName.set(false),
+        error: () => this.profileError.set('Le nom n’a pas pu être confirmé. Tu peux réessayer.'),
+      });
+  }
+
+  beginLogoutHold(event: PointerEvent): void {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      !this.visible() ||
+      this.auth.logoutPending() ||
+      this.auth.globalLogoutUncertain()
+    )
+      return;
+    this.cancelLogoutHold();
+    (event.currentTarget as HTMLButtonElement).setPointerCapture(event.pointerId);
+    this.holdingLogout.set(true);
+    this.logoutTimer = setTimeout(() => {
+      this.cancelLogoutHold();
+      if (this.visible() && !this.auth.logoutPending() && !this.auth.globalLogoutUncertain())
+        this.logoutRequested.emit();
+    }, 1000);
+  }
+
+  cancelLogoutHold(): void {
+    clearTimeout(this.logoutTimer);
+    this.logoutTimer = undefined;
+    this.holdingLogout.set(false);
+  }
+
+  confirmKeyboardLogout(event: MouseEvent): void {
+    if (
+      event.detail === 0 &&
+      !this.auth.logoutPending() &&
+      !this.auth.globalLogoutUncertain() &&
+      window.confirm('Te déconnecter de cet appareil ?')
+    )
+      this.logoutRequested.emit();
+  }
+
   visible(): boolean {
     return this.opened() || this.auth.globalLogoutUncertain();
   }
@@ -203,13 +409,26 @@ export class AccountPanel {
     else {
       this.opened.set(true);
       this.didOpen.emit();
+      if (
+        this.trigger?.nativeElement.ownerDocument.defaultView?.matchMedia?.('(max-width: 900px)')
+          .matches
+      ) {
+        requestAnimationFrame(() => this.mobileBack()?.nativeElement.focus());
+      }
     }
   }
   close(restoreFocus = true): void {
     if (this.auth.globalLogoutUncertain()) return;
+    this.cancelLogoutHold();
+    if (!this.profilePending()) this.editingName.set(false);
     this.security?.cancel();
     this.opened.set(false);
-    if (restoreFocus) this.trigger?.nativeElement.focus();
+    if (restoreFocus) {
+      const trigger = this.trigger?.nativeElement;
+      if (trigger?.ownerDocument.defaultView?.matchMedia?.('(max-width: 900px)').matches) {
+        requestAnimationFrame(() => trigger.focus());
+      } else trigger?.focus();
+    }
   }
   @HostListener('document:keydown.escape', ['$event']) escape(event: Event): void {
     if (event.defaultPrevented || !this.visible()) return;

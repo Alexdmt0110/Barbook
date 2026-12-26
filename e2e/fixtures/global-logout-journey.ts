@@ -1,4 +1,4 @@
-import { openMainNavigation } from './main-navigation';
+import { openAccount, closeHeaderMenu } from './main-navigation';
 import { chromium, expect, Page } from '@playwright/test';
 import { acceptDraftNavigation } from './draft-journeys';
 
@@ -7,7 +7,6 @@ export async function globalLogoutJourney(
   page: Page,
   email: string,
   password: string,
-  screenshotPath: string,
 ): Promise<void> {
   const browser = await chromium.launch({
     channel: 'chromium',
@@ -44,48 +43,38 @@ export async function globalLogoutJourney(
     )!;
     expect(remoteCookie.value).not.toBe(localCookie.value);
     await page.getByRole('textbox', { name: /^Nom \*/ }).fill('Draft before global intent');
-    await openMainNavigation(page);
-    const accountTrigger = page.getByRole('button', { name: 'Compte et sécurité', exact: true });
-    if ((await accountTrigger.getAttribute('aria-expanded')) === 'false') {
-      await accountTrigger.click();
-    }
-    await expect(accountTrigger).toHaveAttribute('aria-expanded', 'true');
+    await openAccount(page);
     await expect(
       page.getByRole('button', { name: 'Déconnecter tous les appareils', exact: true }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Déconnecter tous les appareils', exact: true }).click();
-    const form = page.getByRole('form', { name: 'Confirmer la déconnexion globale' });
-    await expect(form).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
-    await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' });
-    await form.getByRole('button', { name: 'Annuler', exact: true }).click();
-    await expect(page.getByRole('textbox', { name: /^Nom \*/ })).toHaveValue(
-      'Draft before global intent',
-    );
-    // Cancellation updates the child view asynchronously; absence of its button
-    // does not mean the account panel is closed. Never toggle an already open panel.
-    await expect(form).toBeHidden();
-    await expect(accountTrigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(
-      page.getByRole('button', { name: 'Déconnecter tous les appareils', exact: true }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Déconnecter tous les appareils', exact: true }).click();
-    const input = form.getByLabel('Mot de passe pour déconnexion globale', { exact: true });
-    await input.fill('incorrect password');
-    await input.focus();
-    await page.keyboard.press('Enter');
-    await expect(form.getByRole('alert')).toContainText('Mot de passe refusé');
-    await expect(input).toHaveValue('');
-    expect(await page.evaluate(() => sessionStorage.getItem('barbook.drafts.v1'))).toBeNull();
-    // Wrong password did not revoke either real device; local screen stays locked honestly.
+    ).toBeHidden();
+    await closeHeaderMenu(page);
+
+    const credentials = await page.evaluate(async () => {
+      const me = await fetch('/api/auth/me', { headers: { 'X-Barbook-Request': '1' } });
+      return me.json() as Promise<{ user: { id: string }; workspaceId: string; csrfToken: string }>;
+    });
+    const closeAll = (attempt: string) => page.evaluate(async ({ credentials, attempt }) => {
+      try {
+        const response = await fetch('/api/auth/logout-all', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Barbook-Request': '1',
+            'X-Barbook-Expected-User': credentials.user.id,
+            'X-Barbook-Expected-Workspace': credentials.workspaceId,
+            'X-Barbook-CSRF': credentials.csrfToken,
+          },
+          body: JSON.stringify({ password: attempt }),
+        });
+        return response.status;
+      } catch {
+        return null;
+      }
+    }, { credentials, attempt });
+    expect(await closeAll('incorrect password')).toBe(401);
     expect((await remote.request.get('http://127.0.0.1:3000/api/auth/me')).status()).toBe(200);
     expect((await page.request.get('http://127.0.0.1:3000/api/auth/me')).status()).toBe(200);
     await remote.goto('http://127.0.0.1:3000/api');
-    await expect(page.getByRole('heading', { name: 'Créer un cocktail', exact: true })).toHaveCount(
-      0,
-    );
     await page.route(pattern, async (route) => {
       requests++;
       const result = await route.fetch();
@@ -93,16 +82,9 @@ export async function globalLogoutJourney(
       expect(result.headers()['set-cookie']).toBeUndefined();
       await route.abort('failed');
     });
-    await input.fill(password);
-    await form
-      .getByRole('button', { name: 'Confirmer la déconnexion globale', exact: true })
-      .click();
-    await expect(form.getByRole('alert')).toContainText('Déconnexion globale non confirmée');
+    expect(await closeAll(password)).toBeNull();
     expect(requests).toBe(1);
-    await expect(input).toHaveValue('');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
+
     // BFCache restoration is deliberately outside Playwright Page's lifecycle tracker.
     // Observe the actual Chromium document and HTTP response through its native protocol.
     const cdp = await device.newCDPSession(remote);

@@ -1,3 +1,4 @@
+import { decodeRecipePhoto, writeRecipePhoto } from './recipe-photo';
 import {
   BadRequestException,
   ConflictException,
@@ -98,6 +99,11 @@ export class CocktailContentService {
       }
 
       const current = await this.requireRecipe(tx, workspaceId, cocktailId);
+      const photo =
+        dto.photoJpeg == null ? null : decodeRecipePhoto(dto.photoJpeg);
+      const updatePhoto =
+        dto.photoJpeg !== undefined &&
+        (photo !== null || current.imageUrl !== null);
       requireVersion(current.contentVersion, dto.expectedContentVersion);
       await requireRecipeNameAvailable(tx, workspaceId, dto.name, {
         cocktailId,
@@ -188,7 +194,10 @@ export class CocktailContentService {
         garnishes,
         steps: dto.steps,
       };
-      if (JSON.stringify(proposed) === JSON.stringify(this.snapshot(current)))
+      if (
+        !updatePhoto &&
+        JSON.stringify(proposed) === JSON.stringify(this.snapshot(current))
+      )
         return this.project(current);
       requireVersionCapacity(current.contentVersion);
       await tx.cocktailIngredient.deleteMany({
@@ -202,6 +211,7 @@ export class CocktailContentService {
         where: { workspaceId_id: { workspaceId, id: cocktailId } },
         data: { ...scalars, contentVersion: { increment: 1 } },
       });
+      if (updatePhoto) await writeRecipePhoto(tx, cocktailId, photo);
       await tx.cocktailIngredient.createMany({
         data: ingredients.map((line, index) => ({
           ...line,
@@ -277,6 +287,7 @@ export class CocktailContentService {
     return {
       id: recipe.id,
       slug: recipe.slug,
+      ...(recipe.imageUrl ? { imageUrl: recipe.imageUrl } : {}),
       contentVersion: recipe.contentVersion,
       organizationVersion: recipe.organizationVersion,
       content: {

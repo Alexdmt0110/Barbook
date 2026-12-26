@@ -19,6 +19,8 @@ import {
   BrowseWorkspacesDto,
   BrowseWorkspaceCatalogDto,
   WorkspaceVersionDto,
+  SetWorkspaceMemberRoleDto,
+  WorkspaceSettingsDto,
 } from './workspace.dto';
 
 @Controller('workspaces')
@@ -58,6 +60,16 @@ export class WorkspacesController {
     return this.memberships.context(userId, id);
   }
 
+  @Post(':id/settings')
+  @HttpCode(200)
+  settings(
+    @CurrentUserId() userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: WorkspaceSettingsDto,
+  ) {
+    return this.memberships.settings(userId, id, dto);
+  }
+
   @Get(':id/members')
   members(
     @CurrentUserId() userId: string,
@@ -75,6 +87,17 @@ export class WorkspacesController {
     @Body() dto: AddWorkspaceMemberDto,
   ) {
     return this.memberships.add(userId, id, dto);
+  }
+
+  @Post(':id/members/:userId/role')
+  @HttpCode(200)
+  setRole(
+    @CurrentUserId() userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) target: string,
+    @Body() dto: SetWorkspaceMemberRoleDto,
+  ) {
+    return this.memberships.setRole(userId, id, target, dto);
   }
 
   @Post(':id/members/:userId/revoke')

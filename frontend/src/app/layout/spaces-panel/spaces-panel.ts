@@ -4,6 +4,7 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
 
 @Component({
   selector: 'app-spaces-panel',
+  host: { '[class.subview-open]': 'opened()' },
   imports: [WorkspaceSwitcher],
   template: `
     <button
@@ -15,7 +16,7 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
       [attr.aria-expanded]="opened()"
       (click)="toggle()"
     >
-      <span>{{
+      <span>Espaces · {{
         workspace.current()?.kind === 'SHARED' ? workspace.current()?.name : 'Personnel'
       }}</span>
       <svg
@@ -40,7 +41,7 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
     >
       <div class="spaces-heading">
         <h2>Espaces</h2>
-        <button type="button" class="bb-button bb-button--ghost" (click)="dismiss()">Fermer</button>
+        <button #mobileBack type="button" class="bb-button bb-button--ghost" (click)="dismiss()"><span class="desktop-close">Fermer</span><span class="mobile-back">← Retour</span></button>
       </div>
       <app-workspace-switcher [opened]="opened()" (changed)="onSelected()" />
     </section>
@@ -86,7 +87,10 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
       margin: 0;
       font-size: 1.15rem;
     }
+    .mobile-back { display: none; }
     @media (max-width: 900px) {
+      .mobile-back { display: inline; }
+      .desktop-close, :host(.subview-open) .space-trigger { display: none; }
       .space-trigger {
         width: 100%;
         justify-content: space-between;
@@ -95,7 +99,10 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
         position: static;
         width: auto;
         max-height: none;
-        margin-block-start: var(--space-2);
+        margin-block-start: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
         box-shadow: none;
       }
     }
@@ -104,6 +111,7 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
 export class SpacesPanel {
   readonly workspace = inject(WorkspaceContext);
   readonly opened = signal(false);
+  readonly mobileBack = viewChild<ElementRef<HTMLButtonElement>>('mobileBack');
   readonly didOpen = output<void>();
   readonly selected = output<void>();
   readonly dismissed = output<void>();
@@ -114,13 +122,21 @@ export class SpacesPanel {
     else {
       this.opened.set(true);
       this.didOpen.emit();
+      if (this.trigger()?.nativeElement.ownerDocument.defaultView?.matchMedia?.('(max-width: 900px)').matches) {
+        requestAnimationFrame(() => this.mobileBack()?.nativeElement.focus());
+      }
     }
   }
 
   close(restoreFocus = true): void {
     if (!this.opened()) return;
     this.opened.set(false);
-    if (restoreFocus) this.trigger()?.nativeElement.focus();
+    if (restoreFocus) {
+      const trigger = this.trigger()?.nativeElement;
+      if (trigger?.ownerDocument.defaultView?.matchMedia?.('(max-width: 900px)').matches) {
+        requestAnimationFrame(() => trigger.focus());
+      } else trigger?.focus();
+    }
   }
 
   @HostListener('document:keydown.escape', ['$event'])

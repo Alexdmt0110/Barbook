@@ -36,7 +36,14 @@ describe('Inventory account/workspace isolation', () => {
       imports: [Inventory],
       providers: [
         { provide: AuthService, useValue: { snapshot: auth } },
-        { provide: WorkspaceContext, useValue: { current: context, error: signal(null) } },
+        {
+          provide: WorkspaceContext,
+          useValue: {
+            current: context,
+            error: signal(null),
+            canManage: () => context().role === 'OWNER',
+          },
+        },
         {
           provide: InventoryApi,
           useValue: {
@@ -84,7 +91,14 @@ describe('Inventory account/workspace isolation', () => {
       imports: [Inventory],
       providers: [
         { provide: AuthService, useValue: { snapshot: auth } },
-        { provide: WorkspaceContext, useValue: { current: context, error: signal(null) } },
+        {
+          provide: WorkspaceContext,
+          useValue: {
+            current: context,
+            error: signal(null),
+            canManage: () => context().role === 'OWNER',
+          },
+        },
         {
           provide: InventoryApi,
           useValue: {
@@ -138,7 +152,12 @@ describe('Inventory account/workspace isolation', () => {
         { provide: AuthService, useValue: { snapshot: auth } },
         {
           provide: WorkspaceContext,
-          useValue: { current: context, error: signal(null), verifyCurrentAccess: verify },
+          useValue: {
+            current: context,
+            error: signal(null),
+            canManage: () => true,
+            verifyCurrentAccess: verify,
+          },
         },
         {
           provide: InventoryApi,
