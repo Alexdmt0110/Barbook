@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+
+case "${SSH_ORIGINAL_COMMAND:-}" in
+  true) printf '%s\n' barbook-deploy-ready ;;
+  barbook-release-v1) exec /usr/bin/sudo -n /usr/local/sbin/barbook-release ;;
+  *) printf '%s\n' 'Unsupported Barbook SSH command.' >&2; exit 64 ;;
+esac
