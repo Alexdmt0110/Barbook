@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+fail() { printf '%s\n' "$*" >&2; exit 64; }
+
+case "${SSH_ORIGINAL_COMMAND:-}" in
+  true) printf '%s\n' barbook-auto-deploy-ready; exit 0 ;;
+  barbook-release-no-migrations-v1) ;;
+  *) fail 'Unsupported Barbook automatic SSH command.' ;;
+esac
+
+revision=
+extra=
+IFS= read -r -t 15 -n 64 revision || fail 'Missing Barbook revision.'
+[[ "$revision" =~ ^[a-f0-9]{40}$ ]] || fail 'Invalid Barbook revision.'
+end=0
+IFS= read -r -t 15 -n 1 extra || end=$?
+[[ "$end" == 1 && -z "$extra" ]] || fail 'Unexpected request data.'
+
+# The authenticated client can select a revision, never the migration flag.
+printf '%s false\n' "$revision" | /usr/bin/sudo -n /usr/local/sbin/barbook-release
