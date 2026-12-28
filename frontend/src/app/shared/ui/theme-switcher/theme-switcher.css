@@ -161,3 +161,15 @@
     height: 18px;
   }
 }
+
+.theme-trigger-label { display: none; }
+:host(.in-account) { z-index: auto; max-width: 100%; }
+:host(.in-account) .theme-trigger {
+  display: inline-flex; gap: 0.5rem; width: auto; min-height: 44px;
+  padding-inline: 0.65rem; border-radius: var(--radius-control);
+}
+:host(.in-account) .theme-trigger-label { display: inline; }
+:host(.in-account) .theme-panel {
+  position: static; width: min(18rem, 100%); margin-top: 0.5rem; box-shadow: none;
+  border-radius: var(--radius-control);
+}

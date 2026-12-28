@@ -7,7 +7,7 @@
   width: 100%;
   max-width: none;
   margin: 0 auto;
-  padding: 76px 24px 90px;
+  padding: clamp(1.75rem, 4vw, 3rem) var(--page-gutter) var(--space-12);
 }
 
 .page-header {
@@ -16,7 +16,7 @@
   justify-content: space-between;
   min-width: 0;
   gap: 36px;
-  margin-bottom: 46px;
+  margin-bottom: var(--space-6);
 }
 
 .page-header > div {
@@ -39,7 +39,7 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   color: var(--color-on-accent);
   background: var(--color-accent);
   font-size: 0.8rem;
@@ -56,7 +56,6 @@
   margin-top: 24px;
 }
 
-.eyebrow,
 .state-eyebrow,
 .cocktail-family {
   margin: 0 0 10px;
@@ -70,19 +69,10 @@
 .page-header h1 {
   margin: 0;
   color: var(--color-text);
-  font-size: clamp(3rem, 7vw, 5.5rem);
+  font-size: clamp(1.85rem, 4.5vw, 3rem);
   font-weight: 650;
-  line-height: 0.95;
-  letter-spacing: -0.055em;
-  overflow-wrap: anywhere;
-}
-
-.page-introduction {
-  max-width: 620px;
-  margin: 22px 0 0;
-  color: var(--color-text-muted);
-  font-size: 1rem;
-  line-height: 1.75;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 
@@ -362,7 +352,7 @@
   margin-top: 24px;
   padding: 0 18px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   color: var(--color-on-accent);
   background: var(--color-accent);
   font-weight: 750;

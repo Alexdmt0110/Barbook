@@ -5,7 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { finalize, timeout } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { WorkspaceContext } from './workspace-context';
-import { BarAccent, barAccents, barAccentNames, accentTokens } from './bar-accent';
+import { BarAccent } from './bar-accent';
+import { BarAccentPicker } from './bar-accent-picker';
 interface CreatedBar {
   id: string;
   name: string;
@@ -18,7 +19,7 @@ interface Intent {
 
 @Component({
   selector: 'app-bar-create',
-  imports: [FormsModule],
+  imports: [FormsModule, BarAccentPicker],
   template: `
     @if (!editing()) {
       <button
@@ -33,8 +34,7 @@ interface Intent {
       <section aria-label="Créer un Bar">
         <h4>Créer un Bar</h4>
         <p>
-          Tu seras propriétaire (OWNER) de ce nouvel espace partagé. Ton carnet Personnel reste
-          privé. La création ne change pas l’espace ouvert.
+          Crée un espace pour ton équipe. Ton carnet personnel reste privé.
         </p>
         @if (!result()) {
           <form (ngSubmit)="create()">
@@ -47,24 +47,10 @@ interface Intent {
               [(ngModel)]="name"
               [disabled]="busy() || uncertain()"
             />
-            <fieldset [disabled]="busy() || uncertain()">
-              <legend>Couleur initiale</legend>
-              @for (key of accents; track key) {
-                <label class="palette-option"
-                  ><input type="radio" name="barAccent" [value]="key" [(ngModel)]="accent" /><span
-                    class="swatch"
-                    aria-hidden="true"
-                    [style.background-color]="preview(key)"
-                  ></span
-                  >{{ names[key] }}</label
-                >
-              }
-            </fieldset>
-            <p>
-              Avant de confirmer, vérifie la liste des Bars ci-dessus, notamment après une
-              actualisation ou une réponse perdue. Ce formulaire reste seulement en mémoire ; il ne
-              sera pas restauré après rechargement.
-            </p>
+            <app-bar-accent-picker
+              [(selected)]="accent"
+              [disabled]="busy() || uncertain()"
+            />
             <label class="confirmation"
               ><input
                 type="checkbox"
@@ -75,7 +61,7 @@ interface Intent {
             >
             <button
               type="submit"
-              class="bb-button"
+              class="bb-button bb-button--primary"
               [disabled]="busy() || uncertain() || !confirmed || !name.trim()"
             >
               Confirmer la création du Bar
@@ -136,9 +122,8 @@ interface Intent {
       border: 1px solid var(--color-border);
       border-radius: var(--radius-card);
     }
-    h4 {
-      margin-top: 0;
-    }
+    h4 { margin: 0 0 var(--space-2); }
+    section > p { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
     form {
       display: grid;
       gap: var(--space-3);
@@ -155,23 +140,11 @@ interface Intent {
       color: var(--color-text);
       font: inherit;
     }
-    fieldset {
-      min-width: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-3);
-    }
-    .swatch {
-      display: inline-block;
-      flex: 0 0 1rem;
-      height: 1rem;
-      border: 1px solid currentColor;
-      border-radius: 50%;
-    }
-    .palette-option,
     .confirmation {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
+      padding-block: var(--space-2);
+      font-size: 0.875rem;
       min-height: 44px;
       cursor: pointer;
       gap: var(--space-2);
@@ -191,8 +164,6 @@ export class BarCreate {
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
-  readonly accents = barAccents;
-  readonly names = barAccentNames;
   readonly editing = signal(false);
   readonly busy = signal(false);
   readonly uncertain = signal(false);
@@ -213,9 +184,6 @@ export class BarCreate {
         this.clear();
       }
     });
-  }
-  preview(key: BarAccent): string {
-    return accentTokens(key, 'dark')!.color;
   }
   start(): void {
     this.editing.set(true);

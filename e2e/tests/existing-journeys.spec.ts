@@ -1,3 +1,4 @@
+import { openAccount, openMainNavigation, selectDisplayTheme } from '../fixtures/main-navigation';
 import { captureControlThemes } from '../fixtures/control-theme-captures';
 import { globalLogoutJourney } from '../fixtures/global-logout-journey';
 import { exerciseDraftQuota, acceptDraftNavigation, loseCreationResponse, restoreConflictedOrganization, restoreCreationAfterRefresh } from '../fixtures/draft-journeys';
@@ -56,8 +57,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Créer mon Barbook', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4200/');
-  await page
-    .getByRole('navigation', { name: 'Navigation principale' })
+  await (await openMainNavigation(page))
     .getByRole('link', { name: 'Dossiers', exact: true })
     .click();
   await expect(
@@ -85,8 +85,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
     path: testInfo.outputPath('empty-folder.png'),
     fullPage: true,
   });
-  await page
-    .getByRole('navigation', { name: 'Navigation principale' })
+  await (await openMainNavigation(page))
     .getByRole('link', { name: 'Mes cocktails', exact: true })
     .click();
   await page.getByRole('link', { name: /Nouveau cocktail/ }).click();
@@ -234,8 +233,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
     fullPage: true,
   });
 
-  await page
-    .getByRole('navigation', { name: 'Navigation principale' })
+  await (await openMainNavigation(page))
     .getByRole('link', { name: 'Mes cocktails', exact: true })
     .click();
   const filteredResponse = page.waitForResponse((response) => {
@@ -277,14 +275,15 @@ test('register, create, classify, manage folders and log back in', async ({ page
   expect(secondList.total).toBe(1);
   expect(secondList.items[0].id).toBe(created.id);
 
+  await openAccount(page);
+
   await page.getByRole('button', { name: 'Déconnexion', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('Adresse email', { exact: true }).fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4200/');
-  await page
-    .getByRole('navigation', { name: 'Navigation principale' })
+  await (await openMainNavigation(page))
     .getByRole('link', { name: 'Mes cocktails', exact: true })
     .click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -320,8 +319,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
     });
     expect(response.status()).toBe(201);
   }
-  await page
-    .getByRole('navigation', { name: 'Navigation principale' })
+  await (await openMainNavigation(page))
     .getByRole('link', { name: 'Dossiers', exact: true })
     .click();
   await expect(page.getByRole('heading', { name: collectionName, exact: true })).toBeVisible();
@@ -444,11 +442,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
     ['Clair', 'light'],
     ['Contraste élevé', 'contrast'],
   ]) {
-    await page.getByRole('button', { name: /Thème d’affichage/ }).click();
-    await page
-      .getByRole('dialog', { name: 'Choisir le thème d’affichage' })
-      .getByRole('button', { name: new RegExp(`^${theme}`) })
-      .click();
+    await selectDisplayTheme(page, new RegExp(`^${theme}`));
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
@@ -535,6 +529,7 @@ test('register, create, classify, manage folders and log back in', async ({ page
   try {
     await secondTab.goto('/cocktails');
     await expect(secondTab.getByRole('heading', { name, exact: true })).toBeVisible();
+    await openAccount(secondTab);
     await secondTab.getByRole('button', { name: 'Déconnexion', exact: true }).click();
     await expect(secondTab).toHaveURL(/\/login$/);
     await expect(page).toHaveURL(/\/login\?returnUrl=/);
@@ -610,6 +605,7 @@ test('expired PostgreSQL session is rejected and returns to login without storin
   await page.getByRole('button', { name: 'Restaurer le brouillon', exact: true }).click();
   await expect(page.getByRole('textbox', { name: /^Nom \*/ })).toHaveValue(draftName);
   await expect(page.getByRole('spinbutton', { name: /^Quantité/ })).toHaveValue('5');
+  await openAccount(page);
   await page.getByRole('button', { name: 'Déconnexion', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => sessionStorage.getItem('barbook.drafts.v1'))).toBeNull();
@@ -633,18 +629,17 @@ test('expired PostgreSQL session is rejected and returns to login without storin
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4200/cocktails');
-  await page.getByRole('button', { name: /Thème d’affichage/ }).click();
-  await page.getByRole('dialog', { name: 'Choisir le thème d’affichage' })
-    .getByRole('button', { name: /^Clair/ }).click();
+  await selectDisplayTheme(page, /^Clair/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.reload();
   await expect(page).toHaveURL('http://127.0.0.1:4200/cocktails');
-  await expect(page.getByRole('button', { name: 'Déconnexion', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Déconnexion', exact: true })).toBeHidden();
   // A fresh bootstrap uses the HttpOnly cookie, without restoring a persisted theme.
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('link', { name: /Nouveau cocktail/ }).click();
   await page.getByRole('textbox', { name: /^Nom \*/ }).fill('Memory only');
   await expect(page.getByText('Stockage navigateur indisponible ou saturé.', { exact: false })).toBeVisible();
+  await openAccount(page);
   await page.getByRole('button', { name: 'Déconnexion', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Le navigateur refuse l’effacement des brouillons enregistrés.', { exact: false })).toBeVisible();

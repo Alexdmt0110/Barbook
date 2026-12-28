@@ -1,3 +1,4 @@
+import { openMainNavigation } from './main-navigation';
 import { chromium, expect, Page } from '@playwright/test';
 import { acceptDraftNavigation } from './draft-journeys';
 
@@ -43,6 +44,7 @@ export async function globalLogoutJourney(
     )!;
     expect(remoteCookie.value).not.toBe(localCookie.value);
     await page.getByRole('textbox', { name: /^Nom \*/ }).fill('Draft before global intent');
+    await openMainNavigation(page);
     const accountTrigger = page.getByRole('button', { name: 'Compte et sécurité', exact: true });
     if ((await accountTrigger.getAttribute('aria-expanded')) === 'false') {
       await accountTrigger.click();

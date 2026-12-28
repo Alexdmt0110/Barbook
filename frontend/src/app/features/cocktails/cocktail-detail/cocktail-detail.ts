@@ -1,3 +1,4 @@
+import { formatRecipeMeasurement, recipeMethodLabel } from '../data-access/recipe-presentation';
 import { WorkspaceContext } from '../../../core/workspaces/workspace-context';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
@@ -6,9 +7,7 @@ import { finalize } from 'rxjs';
 import {
   CocktailDetail as CocktailDetailModel,
   CocktailType,
-  MeasurementUnit,
-  RecipeMethod,
-} from '../data-access/cocktail.models';
+  } from '../data-access/cocktail.models';
 import { CocktailsService } from '../data-access/cocktails.service';
 
 @Component({
@@ -80,48 +79,8 @@ export class CocktailDetail implements OnInit {
     return labels[type];
   }
 
-  methodLabel(method: RecipeMethod): string {
-    const labels: Record<RecipeMethod, string> = {
-      SHAKER: 'Shaker',
-      MIXING_GLASS: 'Verre à mélange',
-      BUILD: 'Direct au verre',
-      BLENDER: 'Blender',
-    };
-
-    return labels[method];
-  }
-
-  formatMeasurement(amount: number | null, unit: MeasurementUnit | null): string {
-    if (unit === 'TOP_UP') {
-      return 'Compléter';
-    }
-
-    if (amount === null || unit === null) {
-      return 'Selon besoin';
-    }
-
-    if (unit === 'ML') {
-      return `${this.formatNumber(amount / 10)} cl`;
-    }
-
-    const amountLabel = this.formatNumber(amount);
-
-    const unitLabels: Record<Exclude<MeasurementUnit, 'ML' | 'TOP_UP'>, string> = {
-      G: 'g',
-      PIECE: amount > 1 ? 'pièces' : 'pièce',
-      LEAF: amount > 1 ? 'feuilles' : 'feuille',
-      SPRIG: amount > 1 ? 'brins' : 'brin',
-      DASH: amount > 1 ? 'traits' : 'trait',
-      DROP: amount > 1 ? 'gouttes' : 'goutte',
-      BAR_SPOON: amount > 1 ? 'cuillères de bar' : 'cuillère de bar',
-      TEASPOON: 'c. à c.',
-      TABLESPOON: 'c. à s.',
-      SCOOP: amount > 1 ? 'boules' : 'boule',
-      PINCH: amount > 1 ? 'pincées' : 'pincée',
-    };
-
-    return `${amountLabel} ${unitLabels[unit]}`;
-  }
+  readonly methodLabel = recipeMethodLabel;
+  readonly formatMeasurement = formatRecipeMeasurement;
 
   estimatedAbvLabel(estimatedAbv: number | null): string {
     if (estimatedAbv === null) {

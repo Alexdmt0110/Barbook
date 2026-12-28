@@ -1,4 +1,5 @@
 import { expect, Page } from '@playwright/test';
+import { openMainNavigation } from './main-navigation';
 
 export function acceptDraftNavigation(page: Page): void {
   page.on('dialog', async (dialog) => {
@@ -127,10 +128,8 @@ export async function exerciseDraftQuota(page: Page, libraryName = 'Mes cocktail
     await expect(
       page.getByText('Stockage navigateur indisponible ou saturé.', { exact: false }),
     ).toBeVisible();
-    await page
-      .getByRole('navigation', { name: 'Navigation principale' })
-      .getByRole('link', { name: libraryName, exact: true })
-      .click();
+    const navigation = await openMainNavigation(page);
+    await navigation.getByRole('link', { name: libraryName, exact: true }).click();
     await page.getByRole('link', { name: /Nouveau cocktail/ }).click();
     await page.getByRole('button', { name: 'Restaurer le brouillon', exact: true }).click();
     await expect(page.getByRole('textbox', { name: /^Nom \*/ })).toHaveValue('Quota draft');

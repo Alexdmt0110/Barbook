@@ -1,5 +1,3 @@
-import { By } from '@angular/platform-browser';
-import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -26,6 +24,7 @@ describe('Account panel', () => {
             isAuthenticated: signal(false),
             currentUser: signal({ displayName: 'Alex', email: 'alex@example.test' }),
             globalLogoutUncertain: uncertain,
+            logoutPending: signal(false),
           },
         },
       ],
@@ -66,18 +65,10 @@ describe('Account panel', () => {
         .disabled,
     ).toBe(true);
   });
-  it('closes after successful workspace navigation and handles Escape after focus leaves the panel', () => {
+  it('handles Escape after focus leaves the panel', () => {
     const f = TestBed.createComponent(AccountPanel);
     f.detectChanges();
     const c = f.componentInstance;
-    c.toggle();
-    f.detectChanges();
-    const selector = f.debugElement.query(By.directive(WorkspaceSwitcher))
-      .componentInstance as WorkspaceSwitcher;
-    selector.changed.emit();
-    f.detectChanges();
-    expect(c.visible()).toBe(false);
-    expect(document.activeElement).toBe(c.trigger?.nativeElement);
     c.toggle();
     f.detectChanges();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
