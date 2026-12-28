@@ -1,0 +1,104 @@
+name: Deploy Barbook automatically
+
+on:
+  workflow_run:
+    workflows: [Integration]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  qualify:
+    if: >-
+      vars.BARBOOK_AUTO_DEPLOY_ENABLED == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      revision: ${{ steps.check.outputs.revision }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CANDIDATE: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Require CI, integration and audit success on the current main
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ ]]
+          for attempt in {1..30}; do
+            current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            if [[ "$current" != "$CANDIDATE" ]]; then
+              echo 'main has advanced; this revision will not be deployed.'
+              exit 0
+            fi
+            pending=0
+            for workflow in ci.yml integration.yml dependency-audit.yml; do
+              result=$(gh api --method GET \
+                "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+                -f head_sha="$CANDIDATE" -f event=push -f branch=main -F per_page=1 \
+                --jq '.workflow_runs[0].conclusion // "pending"')
+              case "$result" in
+                success) ;;
+                pending) pending=1 ;;
+                *) printf '%s: %s. Deployment blocked.\n' "$workflow" "$result" >&2; exit 1 ;;
+              esac
+            done
+            if (( pending == 0 )); then
+              printf 'revision=%s\n' "$CANDIDATE" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo 'Required checks did not finish in time. Deployment blocked.' >&2
+          exit 1
+
+  deploy:
+    needs: qualify
+    if: needs.qualify.outputs.revision != ''
+    runs-on: ubuntu-latest
+    environment: production-auto
+    timeout-minutes: 35
+    concurrency:
+      group: barbook-production
+      cancel-in-progress: false
+    env:
+      REVISION: ${{ needs.qualify.outputs.revision }}
+      BARBOOK_AUTO_DEPLOY_SSH_KEY: ${{ secrets.BARBOOK_AUTO_DEPLOY_SSH_KEY }}
+      BARBOOK_VPS_KNOWN_HOSTS: ${{ vars.BARBOOK_VPS_KNOWN_HOSTS }}
+    steps:
+      - name: Deploy the verified revision without migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          known_host_pattern='^51\.77\.145\.10 ssh-ed25519 [A-Za-z0-9+/]{68}$'
+          [[ -n "$BARBOOK_AUTO_DEPLOY_SSH_KEY" && "$BARBOOK_VPS_KNOWN_HOSTS" =~ $known_host_pattern ]] ||
+            { echo 'Missing or invalid production-auto SSH configuration.' >&2; exit 1; }
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+          printf '%s\n' "$BARBOOK_AUTO_DEPLOY_SSH_KEY" | tr -d '\r' > "$ssh_dir/key"
+          printf '%s\n' "$BARBOOK_VPS_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          unset BARBOOK_AUTO_DEPLOY_SSH_KEY
+          reply=$(printf '%s\n' "$REVISION" |
+            ssh -F /dev/null -T -i "$ssh_dir/key" \
+              -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none \
+              -o StrictHostKeyChecking=yes -o UpdateHostKeys=no \
+              -o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+              -o HostKeyAlgorithms=ssh-ed25519 -o ClearAllForwardings=yes \
+              -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+              barbook-deploy@51.77.145.10 barbook-release-no-migrations-v1)
+          [[ "$reply" == "barbook-deployed $REVISION" ]] ||
+            { echo 'The VPS did not confirm the requested release.' >&2; exit 1; }
+          printf '%s\n' "$reply"
