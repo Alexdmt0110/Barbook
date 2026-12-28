@@ -1,7 +1,7 @@
 <div class="app-shell" appBarAccent>
   <header class="app-header">
     <div class="header-content">
-      <div class="header-identity">
+      <div class="header-identity" [attr.inert]="navigationOpen() ? '' : null">
         <a class="brand" routerLink="/" (click)="closeNavigation('main')">Barbook</a>
         @if (workspace.current(); as space) {
           <p class="workspace-status" aria-label="Espace actif">
@@ -24,32 +24,40 @@
       }
       <div #drawer id="header-drawer" class="header-drawer" tabindex="-1"
         (keydown)="onDrawerKey($event)" [class.mobile-open]="navigationOpen()"
+        [class.has-subview]="drawerSubviewOpen()"
+        [attr.role]="navigationOpen() ? 'dialog' : null"
+        [attr.aria-modal]="navigationOpen() ? 'true' : null"
+        [attr.aria-label]="navigationOpen() ? 'Menu Barbook' : null"
         [class.account-recovery]="authService.globalLogoutUncertain()">
       <div class="drawer-heading">
-        <span>Navigation</span>
+        <div class="drawer-brand">Barbook
+          @if (workspace.current(); as space) {
+            <small>{{ space.kind === 'PERSONAL' ? 'Personnel' : space.name }}</small>
+          }
+        </div>
         <button #drawerClose type="button" class="menu-button" aria-label="Fermer la navigation"
-          (click)="closeNavigation('menu')" (keydown.escape)="closeNavigation('menu')">×</button>
+          (click)="closeNavigation('menu')" (keydown.escape)="closeNavigation('menu')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
       </div>
       <nav id="main-navigation" class="main-navigation" aria-label="Navigation principale"
         tabindex="-1" (keydown.escape)="closeNavigation('menu')">
         <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')"
-          [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
+          [routerLinkActiveOptions]="{ exact: true }"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></svg><span>Accueil</span></a>
         <a routerLink="/cocktails" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">
-          {{ workspace.current()?.kind === 'SHARED' ? 'Carnet Bar' : 'Mes cocktails' }}
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-9 10zM12 14v6m-5 0h10M6 8h12" /></svg><span>{{ workspace.current()?.kind === 'SHARED' ? 'Carnet Bar' : 'Mes cocktails' }}</span>
         </a>
         @if (workspace.current()?.kind === 'SHARED') {
-          <a routerLink="/inventory" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Inventaire</a>
-          <a routerLink="/trash" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Corbeille</a>
-          <a routerLink="/batch-plans" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Batchs</a>
+          <a routerLink="/inventory" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4zM3 4h18v3H3zm6 7h6" /></svg><span>Inventaire</span></a>
+          <a routerLink="/trash" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6" /></svg><span>Corbeille</span></a>
+          <a routerLink="/batch-plans" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6m-5 0v7l-6 9a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-9V3M7 16h10" /></svg><span>Batchs</span></a>
         } @else if (workspace.current()?.kind === 'PERSONAL') {
-          <a routerLink="/folders" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Dossiers</a>
-          <a routerLink="/trash" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')">Corbeille</a>
+          <a routerLink="/folders" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V5h7l2 3h9v11z" /></svg><span>Dossiers</span></a>
+          <a routerLink="/trash" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeNavigation('main')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6" /></svg><span>Corbeille</span></a>
         }
       </nav>
       <div class="user-actions">
         <app-spaces-panel #spaces (didOpen)="account.close(false)"
-          (selected)="closeNavigation('main')" />
-        <app-account-panel #account (didOpen)="spaces.close(false)" (logoutRequested)="logout()" />
+          (selected)="closeNavigation('main')" (drawerCloseRequested)="closeNavigation('menu')" />
+        <app-account-panel #account (didOpen)="spaces.close(false)" (logoutRequested)="logout()" (drawerCloseRequested)="closeNavigation('menu')" />
       </div>
       </div>
 

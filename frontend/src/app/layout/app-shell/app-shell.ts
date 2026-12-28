@@ -1,7 +1,7 @@
 import { BarAccentDirective } from '../../core/workspaces/bar-accent';
 import { WorkspaceContext } from '../../core/workspaces/workspace-context';
 import { SessionResume } from '../../core/auth/session-resume';
-import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountPanel } from '../account-panel/account-panel';
 import { AuthService } from '../../core/auth/auth.service';
@@ -30,6 +30,9 @@ export class AppShell {
   private readonly drawerClose = viewChild<ElementRef<HTMLButtonElement>>('drawerClose');
   private readonly accountPanel = viewChild(AccountPanel);
   private readonly spacesPanel = viewChild(SpacesPanel);
+  readonly drawerSubviewOpen = computed(
+    () => !!(this.accountPanel()?.visible() || this.spacesPanel()?.opened()),
+  );
   private readonly mainContent = viewChild<ElementRef<HTMLElement>>('mainContent');
 
   toggleNavigation(): void {

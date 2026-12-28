@@ -31,7 +31,8 @@ import { GlobalLogout } from '../../core/auth/global-logout';
       (click)="toggle()"
     >
       <span class="account-name">{{ auth.currentUser()?.displayName || 'Compte' }}</span>
-      <span class="account-mobile-label">Compte</span>
+      <span class="account-mobile-label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21v-2a7 7 0 0 1 14 0v2" /></svg>Compte</span>
+      <span class="account-mobile-arrow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg></span>
       <span class="initial" aria-hidden="true">{{
         auth.currentUser()?.displayName?.charAt(0) || 'B'
       }}</span>
@@ -47,13 +48,14 @@ import { GlobalLogout } from '../../core/auth/global-logout';
         <button
           type="button"
           #mobileBack
-          class="close-panel bb-button bb-button--ghost"
+          class="close-panel mobile-back-control bb-button bb-button--ghost"
           aria-label="Fermer le panneau utilisateur"
           [disabled]="auth.globalLogoutUncertain()"
           (click)="close()"
         >
-          <span class="mobile-back">← Retour</span>
+          <span class="mobile-back" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg></span>
           <svg
+            class="desktop-icon"
             aria-hidden="true"
             viewBox="0 0 24 24"
             fill="none"
@@ -64,6 +66,9 @@ import { GlobalLogout } from '../../core/auth/global-logout';
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
+        <button type="button" class="mobile-close bb-button bb-button--ghost"
+          aria-label="Fermer la navigation" [disabled]="auth.globalLogoutUncertain()"
+          (click)="drawerCloseRequested.emit()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
       </div>
       @if (auth.currentUser(); as user) {
         <div class="account-identity">
@@ -150,7 +155,7 @@ import { GlobalLogout } from '../../core/auth/global-logout';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .account-mobile-label {
+    .account-mobile-label, .account-mobile-arrow, .mobile-close {
       display: none;
     }
     .account-settings {
@@ -291,20 +296,67 @@ import { GlobalLogout } from '../../core/auth/global-logout';
         width: auto;
         padding-inline: 0.65rem;
       }
-      .close-panel svg,
+      .close-panel .desktop-icon, .account-trigger .initial,
       :host(.subview-open) .account-trigger {
         display: none;
       }
       .account-trigger {
         width: 100%;
+        min-height: 46px;
         justify-content: space-between;
+        border-color: transparent;
+        padding-inline: 0.6rem;
       }
       .account-name {
         display: none;
       }
       .account-mobile-label {
-        display: inline;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
       }
+      .account-mobile-label svg, .account-mobile-arrow svg {
+        width: 20px; height: 20px; color: var(--color-text-muted);
+      }
+      .account-mobile-arrow { display: grid; }
+      .panel-heading {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        min-height: 56px;
+        margin-bottom: 0.6rem;
+        padding: 0 0 0.625rem;
+        border-bottom: 1px solid var(--color-border);
+        gap: 0.25rem;
+      }
+      .panel-heading h2 {
+        grid-column: 2;
+        grid-row: 1;
+        font: 700 1.4rem/1.15 Georgia, serif;
+      }
+      .panel-heading .mobile-back-control {
+        grid-column: 1;
+        grid-row: 1;
+        padding: 0;
+        width: 44px;
+        border-color: transparent;
+      }
+      .mobile-close {
+        display: grid;
+        grid-column: 3;
+        grid-row: 1;
+        place-items: center;
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border-color: transparent;
+      }
+      .mobile-icon, .mobile-close svg {
+        display: block;
+        width: 20px;
+        height: 20px;
+      }
+      .panel-heading { position: static; }
+      .panel-heading .mobile-back svg { display: block; }
       .account-panel {
         position: static;
         width: 100%;
@@ -326,6 +378,7 @@ export class AccountPanel {
   readonly mobileBack = viewChild<ElementRef<HTMLButtonElement>>('mobileBack');
   readonly didOpen = output<void>();
   readonly logoutRequested = output<void>();
+  readonly drawerCloseRequested = output<void>();
   @ViewChild(GlobalLogout) security?: GlobalLogout;
   @ViewChild('trigger') trigger?: ElementRef<HTMLButtonElement>;
   private readonly destroy = inject(DestroyRef);

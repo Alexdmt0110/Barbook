@@ -16,10 +16,16 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
       [attr.aria-expanded]="opened()"
       (click)="toggle()"
     >
-      <span>Espaces · {{
+      <span class="space-trigger-desktop">Espaces · {{
         workspace.current()?.kind === 'SHARED' ? workspace.current()?.name : 'Personnel'
       }}</span>
+      <span class="space-trigger-mobile">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-4 9 4-9 4zm0 5 9 4 9-4m-18 5 9 4 9-4" /></svg>
+        <span>Espaces<small>{{ workspace.current()?.kind === 'SHARED' ? workspace.current()?.name : 'Personnel' }}</small></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+      </span>
       <svg
+        class="space-chevron-desktop"
         aria-hidden="true"
         viewBox="0 0 24 24"
         fill="none"
@@ -41,7 +47,9 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
     >
       <div class="spaces-heading">
         <h2>Espaces</h2>
-        <button #mobileBack type="button" class="bb-button bb-button--ghost" (click)="dismiss()"><span class="desktop-close">Fermer</span><span class="mobile-back">← Retour</span></button>
+        <button #mobileBack type="button" class="mobile-back-control bb-button bb-button--ghost" (click)="dismiss()"><span class="desktop-close">Fermer</span><span class="mobile-back"><span class="mobile-back-label">← Retour</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg></span></button>
+        <button type="button" class="mobile-close bb-button bb-button--ghost"
+          aria-label="Fermer la navigation" (click)="drawerCloseRequested.emit()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
       </div>
       <app-workspace-switcher [opened]="opened()" (changed)="onSelected()" />
     </section>
@@ -52,7 +60,7 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
       display: block;
       min-width: 0;
     }
-    .space-trigger span {
+    .space-trigger-desktop {
       max-width: 11rem;
       overflow: hidden;
       white-space: nowrap;
@@ -87,13 +95,62 @@ import { WorkspaceSwitcher } from '../../core/workspaces/workspace-switcher';
       margin: 0;
       font-size: 1.15rem;
     }
-    .mobile-back { display: none; }
+    .mobile-back, .mobile-close, .space-trigger-mobile { display: none; }
     @media (max-width: 900px) {
-      .mobile-back { display: inline; }
-      .desktop-close, :host(.subview-open) .space-trigger { display: none; }
+      .mobile-back { display: grid; place-items: center; }
+      .mobile-back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .desktop-close, .space-trigger-desktop, .space-chevron-desktop, :host(.subview-open) .space-trigger { display: none; }
       .space-trigger {
         width: 100%;
-        justify-content: space-between;
+        min-height: 46px;
+        padding-inline: 0.6rem;
+        border-color: transparent;
+      }
+      .space-trigger-mobile {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) 20px;
+        align-items: center;
+        gap: 0.65rem;
+        width: 100%;
+        text-align: start;
+      }
+      .space-trigger-mobile svg { width: 20px; height: 20px; color: var(--color-text-muted); }
+      .space-trigger-mobile small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-muted); font-size: 0.73rem; font-weight: 400; }
+      .spaces-heading {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        min-height: 56px;
+        margin-bottom: 0.6rem;
+        padding: 0 0 0.625rem;
+        border-bottom: 1px solid var(--color-border);
+        gap: 0.25rem;
+      }
+      .spaces-heading h2 {
+        grid-column: 2;
+        grid-row: 1;
+        font: 700 1.4rem/1.15 Georgia, serif;
+      }
+      .spaces-heading .mobile-back-control {
+        grid-column: 1;
+        grid-row: 1;
+        padding: 0;
+        width: 44px;
+        border-color: transparent;
+      }
+      .mobile-close {
+        display: grid;
+        grid-column: 3;
+        grid-row: 1;
+        place-items: center;
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border-color: transparent;
+      }
+      .mobile-icon, .mobile-close svg {
+        display: block;
+        width: 20px;
+        height: 20px;
       }
       .spaces-panel {
         position: static;
@@ -115,6 +172,7 @@ export class SpacesPanel {
   readonly didOpen = output<void>();
   readonly selected = output<void>();
   readonly dismissed = output<void>();
+  readonly drawerCloseRequested = output<void>();
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
 
   toggle(): void {

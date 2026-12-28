@@ -24,7 +24,7 @@ async function closed(page: Page) {
 }
 async function prepare(page: Page, name: string) {
   await profile(page);
-  await page.getByRole('button',{name:'+ Nouvel espace',exact:true}).click();
+  await page.getByRole('button',{name: /^\+ (Nouvel espace|Créer un espace)$/}).click();
   await page.getByRole('textbox',{name:'Nom de l’espace',exact:true}).fill(name);
   await page.getByRole('radio',{name:'Rouge',exact:true}).check();
   await page.getByRole('checkbox',{name:'J’ai vérifié mes espaces et je confirme la création d’un nouvel espace.',exact:true}).check();
