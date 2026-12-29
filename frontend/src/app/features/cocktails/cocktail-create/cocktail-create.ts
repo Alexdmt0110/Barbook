@@ -1,3 +1,4 @@
+import { RecipePhotoEditor } from '../recipe-photo/recipe-photo-editor';
 import { RecipeNameAvailability } from '../recipe-name-availability/recipe-name-availability';
 import { WorkspaceContext } from '../../../core/workspaces/workspace-context';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -45,6 +46,7 @@ import {
 @Component({
   selector: 'app-cocktail-create',
   imports: [
+    RecipePhotoEditor,
     ReactiveFormsModule,
     RouterLink,
     IngredientAutocomplete,
@@ -195,14 +197,18 @@ export class CocktailCreate {
     this.steps.clear();
     this.steps.push(this.createStepControl());
     this.form.reset();
+    this.photoJpeg.set(undefined);
+    this.photoReset.update((value) => value + 1);
     this.restoring = false;
   }
   canLeave(): boolean {
-    return this.draft.canLeave();
+    return this.draft.canLeave() && (!this.photoJpeg() || this.isSubmitting() ||
+      window.confirm('Quitter ce formulaire ? La photo choisie n’est pas dans le brouillon.'));
   }
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent): void {
     this.draft.beforeUnload(event);
+    if (this.photoJpeg()) event.preventDefault();
   }
 
   get ingredients() {
@@ -330,10 +336,14 @@ export class CocktailCreate {
     return (index + 1).toString().padStart(2, '0');
   }
 
+  readonly photoJpeg = signal<string | null | undefined>(undefined);
+  readonly photoProcessing = signal(false);
+  readonly photoReset = signal(0);
+
   submit(): void {
     this.form.updateValueAndValidity();
 
-    if (this.form.invalid || this.isSubmitting()) {
+    if (this.form.invalid || this.isSubmitting() || this.photoProcessing()) {
       this.form.markAllAsTouched();
 
       return;
@@ -355,6 +365,7 @@ export class CocktailCreate {
     this.cocktailsService
       .createPersonalCocktail({
         ...request,
+        ...(this.photoJpeg() ? { photoJpeg: this.photoJpeg() } : {}),
         ...(this.accessVersion !== undefined ? { expectedAccessVersion: this.accessVersion } : {}),
       })
       .pipe(
@@ -368,6 +379,7 @@ export class CocktailCreate {
         next: (createdCocktail) => {
           if (!this.draftStore.valid(submissionLease)) return;
           this.draft.succeeded();
+          this.photoJpeg.set(undefined);
           void this.router.navigate(['/cocktails', createdCocktail.slug]);
         },
 

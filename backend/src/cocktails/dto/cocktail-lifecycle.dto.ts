@@ -30,3 +30,11 @@ export class ListTrashDto {
   @Max(100)
   pageSize?: number;
 }
+
+export class SharedCocktailLifecycleDto extends CocktailLifecycleDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  expectedAccessVersion?: number | null;
+}

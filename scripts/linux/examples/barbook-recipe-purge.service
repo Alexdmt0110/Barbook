@@ -1,0 +1,17 @@
+# Example: review the paths and database target before installing on a host.
+[Unit]
+Description=Barbook recipe trash maintenance
+After=postgresql.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+WorkingDirectory=/opt/barbook/backend
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/barbook/barbook.env
+EnvironmentFile=/etc/barbook/recipe-purge.env
+ExecStart=/opt/barbook/node /opt/barbook/backend/dist/purge-cocktail-trash.js --apply
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+TimeoutStartSec=10min

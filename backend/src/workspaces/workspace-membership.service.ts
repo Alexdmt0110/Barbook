@@ -6,12 +6,17 @@ import {
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { requireVersionCapacity } from '../cocktails/organization/organization-preconditions';
-import { WorkspaceAccessService } from './workspace-access.service';
+import {
+  canManageWorkspace,
+  WorkspaceAccessService,
+} from './workspace-access.service';
 import {
   AddWorkspaceMemberDto,
   BrowseWorkspacesDto,
   BrowseWorkspaceCatalogDto,
   WorkspaceVersionDto,
+  SetWorkspaceMemberRoleDto,
+  WorkspaceSettingsDto,
 } from './workspace.dto';
 
 @Injectable()
@@ -67,7 +72,7 @@ export class WorkspaceMembershipService {
 
   members(userId: string, workspaceId: string, query: BrowseWorkspacesDto) {
     return this.access.shared(userId, workspaceId, async (tx, context) => {
-      if (context.role !== 'OWNER')
+      if (!canManageWorkspace(context.role))
         throw new NotFoundException('Workspace unavailable.');
       const where = { workspaceId, revokedAt: null };
       return {
@@ -106,6 +111,8 @@ export class WorkspaceMembershipService {
         const current = await tx.workspaceMember.findUnique({
           where: { workspaceId_userId: key },
         });
+        if (current?.role === 'CO_OWNER' && context.role !== 'OWNER')
+          throw new NotFoundException('Membership unavailable.');
         if (current?.role === 'OWNER')
           throw new ConflictException('Owner changes are not supported.');
         if (current && !current.revokedAt)
@@ -122,7 +129,7 @@ export class WorkspaceMembershipService {
         });
         return { accessVersion: context.accessVersion + 1, userId: target.id };
       },
-      { ...dto, ownerOnly: true },
+      { ...dto, managerOnly: true },
     );
   }
 
@@ -141,6 +148,8 @@ export class WorkspaceMembershipService {
           where: { workspaceId_userId: key },
         });
         if (!current) throw new NotFoundException('Membership unavailable.');
+        if (current.role === 'CO_OWNER' && context.role !== 'OWNER')
+          throw new NotFoundException('Membership unavailable.');
         if (current.role === 'OWNER')
           throw new ConflictException('Owner changes are not supported.');
         if (current.revokedAt)
@@ -149,6 +158,69 @@ export class WorkspaceMembershipService {
         await tx.workspaceMember.update({
           where: { workspaceId_userId: key },
           data: { revokedAt: new Date() },
+        });
+        await tx.workspace.update({
+          where: { id: workspaceId },
+          data: { accessVersion: { increment: 1 } },
+        });
+        return { accessVersion: context.accessVersion + 1, userId: targetId };
+      },
+      { ...dto, managerOnly: true },
+    );
+  }
+
+  settings(userId: string, workspaceId: string, dto: WorkspaceSettingsDto) {
+    return this.access.shared(
+      userId,
+      workspaceId,
+      async (tx, context) => {
+        if (context.name === dto.name && context.accentKey === dto.accentKey)
+          return context;
+        requireVersionCapacity(context.accessVersion);
+        const workspace = await tx.workspace.update({
+          where: { id: workspaceId },
+          data: {
+            name: dto.name,
+            accentKey: dto.accentKey,
+            accessVersion: { increment: 1 },
+          },
+          select: {
+            id: true,
+            name: true,
+            accentKey: true,
+            accessVersion: true,
+          },
+        });
+        return { ...workspace, role: context.role };
+      },
+      { ...dto, managerOnly: true },
+    );
+  }
+
+  setRole(
+    userId: string,
+    workspaceId: string,
+    targetId: string,
+    dto: SetWorkspaceMemberRoleDto,
+  ) {
+    return this.access.shared(
+      userId,
+      workspaceId,
+      async (tx, context) => {
+        const key = { workspaceId, userId: targetId };
+        const target = await tx.workspaceMember.findUnique({
+          where: { workspaceId_userId: key },
+        });
+        if (!target || target.revokedAt)
+          throw new NotFoundException('Membership unavailable.');
+        if (target.role === 'OWNER')
+          throw new ConflictException('Owner changes are not supported.');
+        if (target.role === dto.role)
+          return { accessVersion: context.accessVersion, userId: targetId };
+        requireVersionCapacity(context.accessVersion);
+        await tx.workspaceMember.update({
+          where: { workspaceId_userId: key },
+          data: { role: dto.role },
         });
         await tx.workspace.update({
           where: { id: workspaceId },

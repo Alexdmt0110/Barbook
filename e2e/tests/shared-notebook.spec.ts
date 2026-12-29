@@ -53,7 +53,7 @@ test('two accounts select Bar from profile, share create/edit and keep Personnel
     expect((await created).status()).toBe(201);
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     const detailUrl = page.url();
-    await expect(page.getByRole('link', { name: 'Mettre en corbeille', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Mettre en corbeille', exact: true })).toBeVisible();
     await expect(page.locator('main input, main select, main textarea')).toHaveCount(0);
     await openBar(member, f.bar);
     await expect(member.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -70,7 +70,7 @@ test('two accounts select Bar from profile, share create/edit and keep Personnel
       await expect(page.getByRole('button', { name: f.bar.name, exact: true })).toBeVisible();
       await expect(page.getByText('Chargement des Bars…', { exact: true })).toHaveCount(0);
       await openAccount(page);
-      await expect(page.getByRole('button', { name: 'Déconnecter tous les appareils', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Déconnecter tous les appareils', exact: true })).toBeHidden();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`bar-profile-${theme}.png`), fullPage: true });
       await page.keyboard.press('Escape');
@@ -141,11 +141,12 @@ test('OWNER manages existing-account membership and revocation blocks a member w
     await openSpaces(member);
     await expect(member.getByRole('button', { name: 'Gérer les membres', exact: true })).toHaveCount(0);
     await member.getByRole('region', { name: 'Espaces', exact: true })
-      .getByRole('button', { name: 'Fermer', exact: true }).click();
+      .getByRole('button', { name: /^(Fermer|← Retour)$/ }).click();
     await member.goto('/cocktails/new');
     await fill(member, 'Intention du membre avant révocation');
     await openBar(page, f.bar);
     await openSpaces(page);
+    await page.getByRole('button', { name: /^Paramètres de / }).click();
     await page.getByRole('button', { name: 'Gérer les membres', exact: true }).click();
     await expect(page.getByText(f.member.user.email, { exact: false })).toBeVisible();
     await page.screenshot({ path: info.outputPath('owner-members.png'), fullPage: true });
@@ -156,11 +157,17 @@ test('OWNER manages existing-account membership and revocation blocks a member w
     await expect(member.getByText('L’accès au Bar n’est plus confirmé. Choisis un espace autorisé.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Vérifier les membres et les droits', exact: true }).click();
     await expect(page.getByRole('button', { name: `Retirer ${f.member.user.email}`, exact: true })).toHaveCount(0);
-    const email = page.getByRole('textbox', { name: 'Email du membre existant', exact: true });
-    await email.fill(f.member.user.email);
     for (const theme of ['light', 'dark']) {
       await selectDisplayTheme(page, theme === 'light' ? /^Clair/ : /^Sombre/ );
-      await page.getByRole('button', { name: 'Ajouter le membre', exact: true }).scrollIntoViewIfNeeded();
+      await openSpaces(page);
+      const addMember = page.getByRole('button', { name: 'Ajouter le membre', exact: true });
+      if (!(await addMember.isVisible())) {
+        await page.getByRole('button', { name: /^Paramètres de / }).click();
+        await page.getByRole('button', { name: 'Gérer les membres', exact: true }).click();
+      }
+      await page.getByRole('textbox', { name: 'Email du membre existant', exact: true })
+        .fill(f.member.user.email);
+      await addMember.scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`owner-form-${theme}.png`), fullPage: true });
     }

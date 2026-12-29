@@ -67,6 +67,10 @@
         </section>
       }
       <form class="cocktail-form" [formGroup]="form" (ngSubmit)="submit()">
+        <app-recipe-photo-editor [(value)]="photoJpeg"
+          [existing]="loaded()?.imageUrl ?? null" [resetKey]="loaded()"
+          [disabled]="submitting() || !!d.candidate() || d.uncertain() || d.conflict()"
+          (processing)="photoProcessing.set($event)" />
         <fieldset [disabled]="submitting() || !!d.candidate()">
           <legend class="visually-hidden">Contenu de la recette</legend>
           <section class="form-card">

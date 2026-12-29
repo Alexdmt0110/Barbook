@@ -1,6 +1,6 @@
 import type { BarAccent } from './bar-accent';
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { computed, Injectable, inject, signal } from '@angular/core';
 import {
   Observable,
   catchError,
@@ -22,14 +22,14 @@ export interface BusinessWorkspace {
   userId: string;
   name: string;
   kind: 'PERSONAL' | 'SHARED';
-  role: 'OWNER' | 'MEMBER';
+  role: 'OWNER' | 'CO_OWNER' | 'MEMBER';
   accessVersion: number;
   accentKey?: BarAccent;
 }
-interface SharedContext {
+export interface SharedContext {
   id: string;
   name: string;
-  role: 'OWNER' | 'MEMBER';
+  role: 'OWNER' | 'CO_OWNER' | 'MEMBER';
   accessVersion: number;
   accentKey?: BarAccent;
 }
@@ -55,6 +55,10 @@ export class WorkspaceContext {
     };
   }
   readonly current = signal<BusinessWorkspace | null>(null);
+  readonly canManage = computed(() => {
+    const role = this.current()?.role;
+    return role === 'OWNER' || role === 'CO_OWNER';
+  });
   readonly transitioning = signal(false);
   readonly pendingCommands = signal(0);
   readonly error = signal<string | null>(null);
@@ -82,6 +86,22 @@ export class WorkspaceContext {
       this.candidate = null;
       this.storage.remove('session', SELECTION_KEY);
     }
+  }
+
+  acceptWorkspaceSettings(previous: BusinessWorkspace, next: SharedContext): void {
+    if (
+      this.current() !== previous ||
+      previous.kind !== 'SHARED' ||
+      next.id !== previous.id ||
+      next.role !== previous.role ||
+      !next.name ||
+      !next.accentKey ||
+      next.accessVersion < previous.accessVersion ||
+      next.accessVersion > previous.accessVersion + 1
+    )
+      throw new Error('Cet espace a changé.');
+    this.generation++;
+    this.install({ ...previous, ...next });
   }
 
   refreshAccess(): Observable<void> {
@@ -282,7 +302,7 @@ export class WorkspaceContext {
             shared.id !== id ||
             !Number.isSafeInteger(shared.accessVersion) ||
             shared.accessVersion < 0 ||
-            !['OWNER', 'MEMBER'].includes(shared.role) ||
+            !['OWNER', 'CO_OWNER', 'MEMBER'].includes(shared.role) ||
             (shared.accentKey !== undefined &&
               !['AMBER', 'RED', 'TEAL', 'BLUE'].includes(shared.accentKey))
           )

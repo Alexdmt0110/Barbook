@@ -1,3 +1,4 @@
+import { RecipePhoto } from '../recipe-photo/recipe-photo';
 import { formatRecipeMeasurement, recipeMethodLabel } from '../data-access/recipe-presentation';
 import { WorkspaceContext } from '../../../core/workspaces/workspace-context';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -12,7 +13,7 @@ import { CocktailsService } from '../data-access/cocktails.service';
 
 @Component({
   selector: 'app-cocktail-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, RecipePhoto],
   templateUrl: './cocktail-detail.html',
   styleUrl: './cocktail-detail.css',
 })

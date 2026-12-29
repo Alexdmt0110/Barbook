@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBase64,
   IsEnum,
   IsNumber,
   IsOptional,
@@ -174,6 +175,11 @@ export class CreateCocktailDto {
   @IsString()
   @MaxLength(120)
   mainAlcoholName?: string | null;
+
+  @IsOptional()
+  @IsBase64()
+  @MaxLength(61440)
+  photoJpeg?: string | null;
 
   @IsArray()
   @ArrayMinSize(1)

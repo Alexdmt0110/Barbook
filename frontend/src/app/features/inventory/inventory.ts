@@ -160,7 +160,7 @@ export class Inventory {
     );
   }
   begin(mode: StockForm['mode'], product: StockProduct | null = null): void {
-    if (mode !== 'move' && this.workspace.current()?.role !== 'OWNER') return;
+    if (mode !== 'move' && !this.workspace.canManage()) return;
     if (this.canAct()) {
       this.notice.set(null);
       this.form.set({ mode, product, accessVersion: this.access()! });

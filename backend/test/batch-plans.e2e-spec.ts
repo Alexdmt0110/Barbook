@@ -121,6 +121,95 @@ describe('Autonomous batch plans — real PostgreSQL/HTTP', () => {
       .expect(201);
     recipe = (r.body as { id: string }).id;
   });
+  it('lets members restore shared recipes, reserves purge for managers, and keeps the saved batch', async () => {
+    const payload = { ...recipePayload(), expectedAccessVersion: 0 };
+    const catalog = `/api/workspaces/${bar}/cocktails`;
+    const createSource = async () =>
+      (
+        await api()
+          .post(catalog)
+          .set(browserHeaders(owner))
+          .send(payload)
+          .expect(201)
+      ).body as { id: string; slug: string };
+    const source = await createSource();
+    const plan = await create({
+      ...body(),
+      sourceCocktailId: source.id,
+      includedPositions: [0],
+    });
+    const path = `${catalog}/id/${source.id}`;
+    const versions = (v: number) => ({
+      expectedContentVersion: v,
+      expectedOrganizationVersion: v,
+      expectedAccessVersion: 0,
+    });
+    await api()
+      .delete(path)
+      .set(browserHeaders(member))
+      .send(versions(0))
+      .expect(200);
+    await api()
+      .get(`${catalog}/trash/entries`)
+      .set(browserHeaders(foreign))
+      .expect(404);
+    await api()
+      .get(`${catalog}/trash/entries`)
+      .set(browserHeaders(owner))
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ total: 1 });
+      });
+    await api()
+      .post(`${path}/restore`)
+      .set(browserHeaders(owner))
+      .send(versions(1))
+      .expect(200);
+    await api()
+      .delete(path)
+      .set(browserHeaders(member))
+      .send(versions(2))
+      .expect(200);
+    await api()
+      .delete(`${path}/purge`)
+      .set(browserHeaders(member))
+      .send(versions(3))
+      .expect(404);
+    await api()
+      .delete(`${path}/purge`)
+      .set(browserHeaders(owner))
+      .send(versions(1))
+      .expect(409);
+    await api()
+      .delete(`${path}/purge`)
+      .set(browserHeaders(owner))
+      .send(versions(3))
+      .expect(204);
+    await api()
+      .get(`${catalog}/${source.slug}`)
+      .set(browserHeaders(owner))
+      .expect(404);
+    const saved = await detail(plan.id);
+    expect(saved).toMatchObject({
+      sourceChanged: true,
+      snapshot: plan.snapshot,
+      calculation: plan.calculation,
+    });
+    await expect(
+      prisma.batchPlan.findUniqueOrThrow({ where: { id: plan.id } }),
+    ).resolves.toMatchObject({
+      sourceCocktailId: source.id,
+      linkedCocktailId: null,
+    });
+    const replacement = await createSource();
+    expect(replacement.id).not.toBe(source.id);
+    expect(replacement.slug).not.toBe(source.slug);
+    await api()
+      .get(`${catalog}/${source.slug}`)
+      .set(browserHeaders(owner))
+      .expect(404);
+  });
+
   afterAll(async () => {
     try {
       await prisma.batchPlan.deleteMany({

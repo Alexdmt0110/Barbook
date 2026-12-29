@@ -7,9 +7,12 @@
   @if (state(); as selection) {
     @switch (selection.kind) {
       @case ('ready') {
+        <p class="featured-intro">{{ intro }}</p>
         <article class="featured-recipe" aria-labelledby="featured-title">
+          @if (selection.recipe.imageUrl; as photo) {
+            <app-recipe-photo class="featured-photo" [url]="photo" />
+          }
           <header class="recipe-heading">
-            <p>Au hasard dans le carnet</p>
             <h2 id="featured-title">{{ selection.recipe.name }}</h2>
             <p>{{ selection.recipe.glass }} · {{ methodLabel(selection.recipe.method) }}@if (selection.recipe.ice) { · {{ selection.recipe.ice }} }</p>
           </header>

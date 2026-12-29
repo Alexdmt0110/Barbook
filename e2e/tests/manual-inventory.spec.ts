@@ -1,4 +1,4 @@
-import { openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme } from '../fixtures/main-navigation';
+import { closeHeaderMenu, openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme } from '../fixtures/main-navigation';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { basename, join } from 'node:path';
@@ -121,10 +121,11 @@ test('membership revocation rejects an open stock intention and leaves the count
   const f=fixture(),name=`Retrait accès ${randomUUID().slice(0,8)}`;const context=await browser.newContext({viewport:info.project.use.viewport,isMobile:info.project.name==='mobile',hasTouch:info.project.name==='mobile'});const member=await context.newPage();
   try{
     await open(page,f.owner,f,info.project.name==='mobile'?236:235);await create(page,name);await open(member,f.member,f,info.project.name==='mobile'?238:237);await prepareMove(member,name,'REMOVE',1,'Ancienne intention avant retrait');
-    await openSpaces(page);await page.getByRole('button',{name:'Gérer les membres',exact:true}).click();page.once('dialog',d=>void d.accept());
+    await openSpaces(page);await page.getByRole('button',{name:/^Paramètres de /}).click();
+    await page.getByRole('button',{name:'Gérer les membres',exact:true}).click();page.once('dialog',d=>void d.accept());
     await page.getByRole('button',{name:`Retirer ${f.member.user.email}`,exact:true}).click();await expect(page.getByText('Action confirmée. Actualise les membres et les droits avant une autre action.',{exact:true})).toBeVisible();
     await member.getByRole('button',{name:'Confirmer le mouvement',exact:true}).click();await expect(member.getByText('L’accès au Bar n’est plus confirmé. Choisis un espace autorisé.',{exact:true})).toBeVisible();await expect(member.locator('app-inventory')).toHaveCount(0);
-    await page.keyboard.press('Escape');await closed(page);
+    await page.keyboard.press('Escape');await closed(page);await closeHeaderMenu(page);
     const refreshed=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===`/api/workspaces/${f.bar.id}/inventory/products`);
     await page.getByRole('button',{name:'Vérifier les droits du Bar',exact:true}).click();expect((await refreshed).status()).toBe(200);
     await expect(page.getByRole('button',{name:'Nouveau produit',exact:true})).toBeEnabled();await expect(card(page,name)).toContainText('Stock : 6 unité(s)');

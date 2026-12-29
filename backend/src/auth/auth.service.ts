@@ -30,6 +30,14 @@ export class AuthService {
     private readonly admission: RegistrationAdmissionPolicy,
   ) {}
 
+  updateDisplayName(userId: string, displayName: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { displayName },
+      select: { id: true, displayName: true },
+    });
+  }
+
   async register(
     dto: RegisterDto,
     previousCredential?: string,

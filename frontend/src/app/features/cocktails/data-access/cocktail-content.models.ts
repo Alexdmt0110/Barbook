@@ -38,8 +38,10 @@ export interface CocktailContentSnapshot {
   contentVersion: number;
   organizationVersion: number;
   content: CocktailContent;
+  imageUrl?: string;
 }
 export interface ReplaceCocktailContentRequest extends CocktailContent {
+  photoJpeg?: string | null;
   expectedContentVersion: number;
   expectedAccessVersion?: number;
 }

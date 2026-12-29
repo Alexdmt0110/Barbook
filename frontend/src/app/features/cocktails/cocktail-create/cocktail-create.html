@@ -36,6 +36,8 @@
         </p>
       </div>
 
+      <app-recipe-photo-editor [(value)]="photoJpeg" [disabled]="isSubmitting()"
+        [resetKey]="photoReset()" (processing)="photoProcessing.set($event)" />
       <div class="field-grid">
         <label class="field field-wide">
           <span id="create-name-label">Nom *</span>

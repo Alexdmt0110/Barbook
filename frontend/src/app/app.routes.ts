@@ -33,14 +33,12 @@ export const routes: Routes = [
       },
       {
         path: 'trash',
-        canActivate: [personalSpaceGuard],
         title: 'Corbeille · Barbook',
         loadComponent: () =>
           import('./features/cocktails/cocktail-trash/cocktail-trash').then((m) => m.CocktailTrash),
       },
       {
         path: 'cocktails/id/:id/delete',
-        canActivate: [personalSpaceGuard],
         title: 'Mettre en corbeille · Barbook',
         loadComponent: () =>
           import('./features/cocktails/cocktail-trash/cocktail-delete').then(

@@ -45,6 +45,7 @@ type CreateManyMock = jest.Mock<
 
 interface TransactionMock {
   $queryRaw: jest.Mock;
+  cocktailRetiredSlug: { findUnique: jest.Mock };
   ingredient: {
     upsert: IngredientUpsertMock;
   };
@@ -204,6 +205,7 @@ describe('CocktailCreationService', () => {
 
     transaction = {
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'workspace-123' }]),
+      cocktailRetiredSlug: { findUnique: jest.fn().mockResolvedValue(null) },
       ingredient: {
         upsert: ingredientUpsert,
       },

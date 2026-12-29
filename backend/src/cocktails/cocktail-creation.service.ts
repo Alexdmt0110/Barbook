@@ -1,3 +1,5 @@
+import { decodeRecipePhoto, writeRecipePhoto } from './recipe-photo';
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -191,6 +193,12 @@ export class CocktailCreationService {
     slug: string,
     mainAlcoholSlug: string | null,
   ): Promise<CreateCocktailResult> {
+    const photo = dto.photoJpeg ? decodeRecipePhoto(dto.photoJpeg) : null;
+    const retired = await transaction.cocktailRetiredSlug.findUnique({
+      where: { workspaceId_slug: { workspaceId, slug } },
+      select: { slug: true },
+    });
+    const creationSlug = retired ? `${slug}-${randomUUID()}` : slug;
     const ingredientsBySlug = new Map<string, ResolvedCatalogIngredient>();
 
     const resolvedRecipeIngredients: ResolvedRecipeIngredient[] = [];
@@ -262,7 +270,7 @@ export class CocktailCreationService {
     const cocktail = await transaction.cocktail.create({
       data: {
         workspaceId,
-        slug,
+        slug: creationSlug,
         name: dto.name,
         type: dto.type,
         family: dto.family ?? null,
@@ -277,6 +285,8 @@ export class CocktailCreationService {
         slug: true,
       },
     });
+
+    if (photo) await writeRecipePhoto(transaction, cocktail.id, photo);
 
     await transaction.cocktailIngredient.createMany({
       data: resolvedRecipeIngredients.map(

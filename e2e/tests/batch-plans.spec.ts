@@ -1,4 +1,4 @@
-import { openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme } from '../fixtures/main-navigation';
+import { closeHeaderMenu, openMainNavigation, openSpaces, spacesTrigger, selectDisplayTheme } from '../fixtures/main-navigation';
 import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -37,7 +37,7 @@ test('unsaved plan blocks a cancelled workspace switch and revocation masks a pe
   try{
     await open(page,f.owner,f,info.project.name==='mobile'?248:247);const source=await recipe(page,f);await prepare(page,source,name);await page.getByRole('button',{name:'Enregistrer le plan',exact:true}).click();await expect(page.getByRole('region',{name:'Plan enregistré',exact:true})).toBeVisible();
     await open(member,f.member,f,info.project.name==='mobile'?250:249);await member.getByRole('button',{name:`Ouvrir ${name}`,exact:true}).click();await member.getByRole('button',{name:'Modifier le plan',exact:true}).click();await member.getByRole('textbox',{name:'Nom du plan',exact:true}).fill('Saisie non enregistrée');
-    member.once('dialog',d=>void d.dismiss());await openSpaces(member);await member.getByRole('button',{name:'Personnel · privé',exact:true}).click();await expect(member.getByRole('textbox',{name:'Nom du plan',exact:true})).toHaveValue('Saisie non enregistrée');await member.keyboard.press('Escape');
+    member.once('dialog',d=>void d.dismiss());await openSpaces(member);await member.getByRole('button',{name:'Personnel · privé',exact:true}).click();await member.keyboard.press('Escape');await closeHeaderMenu(member);await expect(member.getByRole('textbox',{name:'Nom du plan',exact:true})).toHaveValue('Saisie non enregistrée');
     await member.getByRole('button',{name:'Calculer l’aperçu',exact:true}).click();await expect(member.getByRole('button',{name:'Enregistrer le plan',exact:true})).toBeEnabled();
     const revoke=await page.request.post(`/api/workspaces/${f.bar.id}/members/${f.member.user.id}/revoke`,{headers:headers(f.owner),data:{expectedAccessVersion:0}});expect(revoke.status()).toBe(200);
     await member.getByRole('button',{name:'Enregistrer le plan',exact:true}).click();await expect(member.getByText('L’accès au Bar n’est plus confirmé. Choisis un espace autorisé.',{exact:true})).toBeVisible();await expect(member.locator('app-batch-plans')).toHaveCount(0);

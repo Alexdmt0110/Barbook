@@ -53,7 +53,7 @@ describe('Explicit Bar creation intent', () => {
     f.detectChanges();
     expect(opened).not.toHaveBeenCalled();
     expect(c.result()?.id).toBe('created');
-    expect((f.nativeElement as HTMLElement).textContent).toContain('Ouvrir le Bar créé');
+    expect((f.nativeElement as HTMLElement).textContent).toContain('Ouvrir le nouvel espace');
   });
   it('keeps the exact intention after a lost response, verifies explicitly and never replays automatically', () => {
     const f = setup();
