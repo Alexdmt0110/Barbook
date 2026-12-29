@@ -89,7 +89,8 @@ for (const theme of ['light', 'dark']) {
             await expect(spaces).toBeFocused();
             await expect(nav).toBeVisible();
             await spaces.click();
-            await drawer.getByRole('button', { name: 'Fermer la navigation', exact: true }).click();
+            await expect(spacePanel).toBeVisible();
+            await spacePanel.getByRole('button', { name: 'Fermer la navigation', exact: true }).click();
             await expect(menu).toBeFocused();
             await menu.click();
             await page.keyboard.press('Escape');

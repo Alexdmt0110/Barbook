@@ -27,6 +27,8 @@ export async function openSpaces(page: Page) {
     await openMainNavigation(page);
     await trigger.click();
   }
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('region', { name: 'Espaces', exact: true })).toBeVisible();
   return trigger;
 }
 

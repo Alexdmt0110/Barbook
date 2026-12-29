@@ -29,7 +29,7 @@
         [attr.aria-modal]="navigationOpen() ? 'true' : null"
         [attr.aria-label]="navigationOpen() ? 'Menu Barbook' : null"
         [class.account-recovery]="authService.globalLogoutUncertain()">
-      <div class="drawer-heading">
+      <div class="drawer-heading" [attr.aria-hidden]="drawerSubviewOpen() ? 'true' : null">
         <div class="drawer-brand">Barbook
           @if (workspace.current(); as space) {
             <small>{{ space.kind === 'PERSONAL' ? 'Personnel' : space.name }}</small>
