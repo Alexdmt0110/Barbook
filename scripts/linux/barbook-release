@@ -145,7 +145,7 @@ mv -T -- "$source_dir/frontend/dist/frontend/browser" "$release/frontend"
 
 prisma() {
   systemd-run --quiet --wait --collect --pipe \
-    -p User=barbook -p RuntimeMaxSec=5min -p NoNewPrivileges=yes \
+    -p DynamicUser=yes -p User=barbook-migrate -p RuntimeMaxSec=5min -p NoNewPrivileges=yes \
     -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
     -p EnvironmentFile=/etc/barbook/barbook.env \
     -p "WorkingDirectory=$release/backend" \

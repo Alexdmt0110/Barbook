@@ -82,8 +82,9 @@ workflow for the new revision once its checks pass.
 The build runs as `barbook-build` while the old application is running.
 The release files are made root-owned before publication. The deploy key
 can only run the test or submit a release request; it cannot send files or
-open a shell. The host checks Prisma status before stopping the app,
-creates a separate private PostgreSQL backup after stopping it, and
+open a shell. Prisma runs in a separate transient service with its own
+systemd-managed user (`barbook-migrate`), so it can run while the app is
+stopped. The host checks Prisma status before stopping the app, creates a separate private PostgreSQL backup after stopping it, and
 verifies the archive can be listed before applying migrations. Then it
 switches the `current` symlink and checks the local API and frontend.
 The success line includes the revision; the existing backup timer stays on.
