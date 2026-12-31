@@ -465,7 +465,7 @@
           </section>
         </fieldset>
         <div class="form-actions edit-actions">
-          @if (hasChanges()) {
+          @if (hasChanges() || d.uncertain() || d.conflict()) {
             <button type="submit" class="submit-action" [disabled]="blocked()">
               {{ submitting() ? 'Enregistrement…' : 'Valider les modifications' }}
             </button>
