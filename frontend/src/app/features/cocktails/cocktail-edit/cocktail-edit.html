@@ -5,6 +5,11 @@
       {{ workspace.current()?.kind === 'SHARED' ? workspace.current()?.name : 'Carnet personnel' }}
     </p>
     <h1>Modifier la recette</h1>
+    @if (loaded() && hasChanges()) {
+      <button type="button" class="cancel-action" [disabled]="submitting()" (click)="cancel()">
+        Annuler et revenir à la recette
+      </button>
+    }
     <p>
       @if (workspace.current()?.kind === 'SHARED') {
         Modifie le contenu de cette recette partagée. Son adresse et son image sont conservées.
@@ -16,7 +21,7 @@
   </header>
   @if (workspace.current()?.kind !== 'SHARED') {
     <p class="save-policy">
-      Le contenu et le classement se sauvegardent séparément. « Enregistrer la recette » ne
+      Le contenu et le classement se sauvegardent séparément. « Valider les modifications » ne
       sauvegarde pas les dossiers et tags.
     </p>
   }
@@ -24,7 +29,7 @@
     <p role="status" aria-busy="true">Chargement de la recette…</p>
   }
   @if (error()) {
-    <p role="alert" class="submit-error">{{ error() }}</p>
+    <p role="alert" class="submit-error" tabindex="-1">{{ error() }}</p>
   }
   @if (!loading() && !loaded()) {
     <button type="button" class="cancel-action" (click)="retryLoad()">
@@ -148,6 +153,10 @@
                   class="dynamic-card"
                   [formGroupName]="index"
                   [attr.aria-label]="'Ingrédient ' + (index + 1)"
+                  [attr.data-invalid-row]="line.invalid ? '' : null"
+                  [attr.data-invalid-measure]="line.hasError('amountRequired') || line.hasError('topUpAmount') || line.hasError('amountMax') ? '' : null"
+                  [attr.data-invalid-degree]="line.hasError('overrideRequired') ? '' : null"
+                  [attr.data-duplicate-ingredient]="duplicateIngredient(index) ? '' : null"
                 >
                   <div class="dynamic-card-header">
                     <strong>Ingrédient {{ index + 1 }}</strong>
@@ -319,6 +328,9 @@
                   class="dynamic-card"
                   [formGroupName]="index"
                   [attr.aria-label]="'Garniture ' + (index + 1)"
+                  [attr.data-invalid-row]="line.invalid ? '' : null"
+                  [attr.data-invalid-measure]="line.hasError('amountMax') || (line.hasError('amountUnitPair') && !!line.controls.unit.value) ? '' : null"
+                  [attr.data-invalid-unit]="line.hasError('amountUnitPair') && !line.controls.unit.value ? '' : null"
                 >
                   <div class="dynamic-card-header">
                     <strong>Garniture {{ index + 1 }}</strong>
@@ -452,13 +464,16 @@
             </button>
           </section>
         </fieldset>
-        <div class="form-actions">
-          <button type="button" class="cancel-action" [disabled]="submitting()" (click)="cancel()">
-            Annuler et revenir à la recette
-          </button>
-          <button type="submit" class="submit-action" [disabled]="blocked()">
-            {{ submitting() ? 'Enregistrement…' : 'Enregistrer la recette' }}
-          </button>
+        <div class="form-actions edit-actions">
+          @if (hasChanges()) {
+            <button type="submit" class="submit-action" [disabled]="blocked()">
+              {{ submitting() ? 'Enregistrement…' : 'Valider les modifications' }}
+            </button>
+          } @else {
+            <button type="button" class="cancel-action" [disabled]="submitting() || photoProcessing()" (click)="cancel()">
+              Annuler la modification
+            </button>
+          }
         </div>
       </form>
       @if (workspace.current()?.kind !== 'SHARED') {

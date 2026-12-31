@@ -1,11 +1,19 @@
 <section class="folders-page">
   <header class="page-heading">
-    <h1>Dossiers</h1>
+    <div class="folder-heading">
+      <h1>Dossiers</h1>
+      <button type="button" class="folder-create-toggle"
+        [attr.aria-label]="creatingFolder() ? 'Fermer le formulaire de création' : 'Nouveau dossier'"
+        [attr.aria-expanded]="creatingFolder()" aria-controls="folder-create-panel"
+        [disabled]="isCreating()" (click)="toggleCreate()">
+        <span aria-hidden="true">{{ creatingFolder() ? '−' : '+' }}</span>
+      </button>
+    </div>
     <p>
       Une recette peut figurer dans plusieurs dossiers.
     </p>
   </header>
-  <section class="panel" aria-labelledby="create-folder-title">
+  <section id="folder-create-panel" class="panel" aria-labelledby="create-folder-title" [hidden]="!creatingFolder()">
     <h2 id="create-folder-title">Créer un dossier</h2>
     <form class="inline-form" (submit)="$event.preventDefault(); create()">
       <div class="field">

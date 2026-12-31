@@ -60,8 +60,8 @@ test('two accounts select Bar from profile, share create/edit and keep Personnel
     await member.getByRole('heading', { name, exact: true }).click();
     await member.getByRole('link', { name: 'Modifier la recette', exact: true }).click();
     await member.getByRole('textbox', { name: 'Notes', exact: true }).fill('Modifié par Maël');
-    await member.getByRole('button', { name: 'Enregistrer la recette', exact: true }).click();
-    await expect(member.getByText('Recette enregistrée.', { exact: true })).toBeVisible();
+    await member.getByRole('button', { name: 'Valider les modifications', exact: true }).click();
+    await expect(member.getByText('Modifié par Maël', { exact: true })).toBeVisible();
     await page.goto(detailUrl);
     await expect(page.getByText('Modifié par Maël', { exact: true })).toBeVisible();
     for (const theme of ['light', 'dark']) {
@@ -258,9 +258,10 @@ test('name preflight handles self, rename conflicts, reserved URLs and an unavai
   await expect(name).toHaveAttribute('aria-invalid','true');
   await expect(name).toHaveAttribute('aria-describedby','edit-name-availability');
   const failed = page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith(`/cocktails/id/${original.id}/content`));
-  await page.getByRole('button',{name:'Enregistrer la recette',exact:true}).focus(); await page.keyboard.press('Enter');
+  await page.getByRole('button',{name:'Valider les modifications',exact:true}).focus(); await page.keyboard.press('Enter');
   expect((await failed).status()).toBe(409);
   await expect(name).toHaveValue(taken);
+  await expect(name).toBeFocused();
   for(const theme of ['light','dark']) {
     await selectDisplayTheme(page, theme==='light'?/^Clair/:/^Sombre/);
     await name.locator('..').screenshot({path:info.outputPath(`edit-name-preflight-${theme}.png`)});
@@ -268,12 +269,12 @@ test('name preflight handles self, rename conflicts, reserved URLs and an unavai
   await name.fill(`Changed ${randomUUID().slice(0,8)}`);
   await expect(page.locator('#edit-name-availability')).toContainText('disponible pour le moment');
   const saved = page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith(`/cocktails/id/${original.id}/content`));
-  await page.getByRole('button',{name:'Enregistrer la recette',exact:true}).click();
+  await page.getByRole('button',{name:'Valider les modifications',exact:true}).click();
   const savedResponse=await saved;
   expect(savedResponse.status()).toBe(200);
   expect(savedResponse.request().postDataJSON().expectedContentVersion).toBe(0);
   expect(await savedResponse.json()).toMatchObject({slug:original.slug,contentVersion:1});
-  await expect(page.getByText('Recette enregistrée.',{exact:true})).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/cocktails/${original.slug}$`));
   await page.goto('/cocktails/new');
   await page.getByRole('textbox',{name:/^Nom \*/}).fill(initial);
   await expect(page.locator('#create-name-availability')).toContainText('adresse associée à ce nom est réservée');

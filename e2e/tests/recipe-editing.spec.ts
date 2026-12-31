@@ -147,7 +147,7 @@ async function fixture(page: Page) {
   return { a, recipe, url, initial };
 }
 const save = (page: Page) =>
-  page.getByRole('button', { name: 'Enregistrer la recette', exact: true });
+  page.getByRole('button', { name: 'Valider les modifications', exact: true });
 
 test('editing round trip, competing editor, explicit recovery and genuinely lost committed response', async ({
   page,
@@ -169,16 +169,22 @@ test('editing round trip, competing editor, explicit recovery and genuinely lost
     'UNKNOWN',
   );
   await page.screenshot({ path: info.outputPath('editing-form.png'), animations: 'disabled' });
-  const noOp = page.waitForResponse(
-    (r) => r.request().method() === 'PUT' && r.url().endsWith(`/id/${recipe.id}/content`),
-  );
+  const cancel = page.getByRole('button', { name: 'Annuler la modification', exact: true });
+  await expect(cancel).toBeVisible();
+  if (info.project.name === 'mobile') {
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+  }
+  await expect(save(page)).toHaveCount(0);
+  await cancel.click();
+  await expect(page).toHaveURL(new RegExp(`/cocktails/${recipe.slug}$`));
+  await page.getByRole('link', {name: 'Modifier la recette', exact: true}).click();
+  const recipeName = page.getByRole('textbox', { name: 'Nom *', exact: true });
+  await recipeName.fill('');
   await save(page).click();
-  const unchanged = await noOp;
-  expect(unchanged.status()).toBe(200);
-  expect(await unchanged.json()).toEqual(initial);
-  await expect(
-    page.getByText('Aucune modification : la recette est inchangée.', { exact: true }),
-  ).toBeVisible();
+  await expect(recipeName).toBeFocused();
   const name = `Renamed ${randomUUID()}`;
   await page.getByRole('textbox', { name: 'Nom *', exact: true }).fill(name);
   await page.getByRole('button', { name: 'Monter l’étape 2', exact: true }).focus();
@@ -191,6 +197,8 @@ test('editing round trip, competing editor, explicit recovery and genuinely lost
   );
   await save(page).click();
   expect((await changed).status()).toBe(200);
+  await expect(page).toHaveURL(new RegExp(`/cocktails/${recipe.slug}$`));
+  await page.getByRole('link', { name: 'Modifier la recette', exact: true }).click();
   const current = (await (
     await page.request.get(url, { headers: headers(a) })
   ).json()) as CocktailContentSnapshot;
@@ -204,10 +212,11 @@ test('editing round trip, competing editor, explicit recovery and genuinely lost
   const second = await page.context().newPage();
   acceptDraftNavigation(second);
   try {
+    await expect(page.getByRole('textbox', { name: 'Nom *', exact: true })).toHaveValue(name);
     await second.goto(`/cocktails/id/${recipe.id}/edit`);
     await second.getByRole('textbox', { name: 'Notes', exact: true }).fill('Autre éditeur');
     await save(second).click();
-    await expect(second.getByText('Recette enregistrée.', { exact: true })).toBeVisible();
+    await expect(second).toHaveURL(new RegExp(`/cocktails/${recipe.slug}$`));
     await page.getByRole('textbox', { name: 'Notes', exact: true }).fill('Saisie locale conservée');
     const stale = page.waitForResponse(
       (r) => r.request().method() === 'PUT' && r.url().endsWith(`/id/${recipe.id}/content`),

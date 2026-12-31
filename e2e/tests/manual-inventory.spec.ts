@@ -126,8 +126,9 @@ test('membership revocation rejects an open stock intention and leaves the count
     await page.getByRole('button',{name:`Retirer ${f.member.user.email}`,exact:true}).click();await expect(page.getByText('Action confirmée. Actualise les membres et les droits avant une autre action.',{exact:true})).toBeVisible();
     await member.getByRole('button',{name:'Confirmer le mouvement',exact:true}).click();await expect(member.getByText('L’accès au Bar n’est plus confirmé. Choisis un espace autorisé.',{exact:true})).toBeVisible();await expect(member.locator('app-inventory')).toHaveCount(0);
     await page.keyboard.press('Escape');await closed(page);await closeHeaderMenu(page);
+    await page.getByRole('button',{name:'Actualiser l’inventaire',exact:true}).click();
     const refreshed=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===`/api/workspaces/${f.bar.id}/inventory/products`);
-    await page.getByRole('button',{name:'Vérifier les droits du Bar',exact:true}).click();expect((await refreshed).status()).toBe(200);
+    await page.getByRole('button',{name:'Revérifier mon accès',exact:true}).click();expect((await refreshed).status()).toBe(200);
     await expect(page.getByRole('button',{name:'Nouveau produit',exact:true})).toBeEnabled();await expect(card(page,name)).toContainText('Stock : 6 unité(s)');
     await page.getByRole('button',{name:`Historique ${name}`,exact:true}).click();await expect(page.getByRole('region',{name:'Historique des mouvements',exact:true}).getByRole('listitem')).toHaveCount(1);
     await openSpaces(member);await member.getByRole('button',{name:'Personnel · privé',exact:true}).click();await closed(member);await expect((await openMainNavigation(member)).getByRole('link',{name:'Mes cocktails',exact:true})).toBeVisible();

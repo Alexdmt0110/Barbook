@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
@@ -22,6 +22,9 @@ export class FolderIndex implements OnInit {
   readonly page = signal(1);
   readonly searchTerm = signal('');
   readonly newName = signal('');
+  readonly creatingFolder = signal(false);
+  private readonly injector = inject(Injector);
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('name');
   readonly isLoading = signal(true);
   readonly isCreating = signal(false);
   readonly loadError = signal<string | null>(null);
@@ -51,6 +54,11 @@ export class FolderIndex implements OnInit {
         },
         error: (error: unknown) => this.loadError.set(folderError(error)),
       });
+  }
+  toggleCreate(): void {
+    this.creatingFolder.update((open) => !open);
+    if (this.creatingFolder())
+      afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
   }
   create(): void {
     if (this.isCreating()) return;

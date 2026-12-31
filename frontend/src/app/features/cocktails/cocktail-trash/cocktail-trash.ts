@@ -27,7 +27,7 @@ import { LifecycleAction } from './lifecycle-action';
     <button type="button" [disabled]="loading()" (click)="load()">Actualiser la corbeille</button>
     @if (result(); as data) {
       @if (!data.items.length) {
-        <p>La corbeille est vide sur cette page.</p>
+        <p>La corbeille est vide.</p>
       }
       <div class="recipe-rows">
         @for (recipe of data.items; track recipe.id) {
@@ -46,19 +46,21 @@ import { LifecycleAction } from './lifecycle-action';
           </article>
         }
       </div>
-      <nav class="pagination" aria-label="Pages de la corbeille">
-        <button type="button" [disabled]="loading() || page() === 1" (click)="load(page() - 1)">
-          Page précédente
-        </button>
-        <span>Page {{ page() }} · {{ data.total }} recette(s)</span>
-        <button
-          type="button"
-          [disabled]="loading() || page() * data.pageSize >= data.total"
-          (click)="load(page() + 1)"
-        >
-          Page suivante
-        </button>
-      </nav>
+      @if (data.total > data.pageSize) {
+        <nav class="pagination" aria-label="Pages de la corbeille">
+          <button type="button" [disabled]="loading() || page() === 1" (click)="load(page() - 1)">
+            Page précédente
+          </button>
+          <span>Page {{ page() }} · {{ data.total }} recette(s)</span>
+          <button
+            type="button"
+            [disabled]="loading() || page() * data.pageSize >= data.total"
+            (click)="load(page() + 1)"
+          >
+            Page suivante
+          </button>
+        </nav>
+      }
     }
   </section>`,
 })
@@ -90,6 +92,11 @@ export class CocktailTrash implements OnInit {
       .subscribe({
         next: (result) => {
           if (generation !== this.generation || !this.store.valid(this.lease)) return;
+          const lastPage = Math.max(1, Math.ceil(result.total / result.pageSize));
+          if (page > lastPage) {
+            this.load(lastPage);
+            return;
+          }
           this.page.set(page);
           this.result.set(result);
           this.loading.set(false);

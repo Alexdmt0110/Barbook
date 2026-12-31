@@ -63,6 +63,9 @@ test('register, create, classify, manage folders and log back in', async ({ page
   await expect(
     page.getByRole('heading', { name: 'Aucun dossier à afficher', exact: true }),
   ).toBeVisible();
+  await expect(page.getByLabel('Nom du dossier', { exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Nouveau dossier', exact: true }).click();
+  await expect(page.getByLabel('Nom du dossier', { exact: true })).toBeFocused();
   await page.getByLabel('Nom du dossier', { exact: true }).fill(collectionName);
   const emptyFolderResponse = page.waitForResponse(
     (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/folders',
@@ -291,10 +294,21 @@ test('register, create, classify, manage folders and log back in', async ({ page
 
   await page.getByRole('button', { name: 'Déconnexion', exact: true }).click({ delay: 1100 });
   await expect(page).toHaveURL(/\/login$/);
+  const viewport = page.viewportSize()!;
+  if (testInfo.project.name === 'mobile') {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(568);
+    // Simulate the overflow of a very short visual viewport or an error before a later retry.
+    await page.locator('.login-page').evaluate(element => { element.style.paddingBottom = '400px'; });
+    await page.evaluate(() => window.scrollTo(0, 100));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  }
   await page.getByLabel('Adresse email', { exact: true }).fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4200/');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.setViewportSize(viewport);
   await (await openMainNavigation(page))
     .getByRole('link', { name: 'Mes cocktails', exact: true })
     .click();

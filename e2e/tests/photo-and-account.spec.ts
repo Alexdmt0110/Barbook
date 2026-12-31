@@ -65,10 +65,8 @@ test('saves a selected photo, shows it on the home recipe, and removes it from t
   await page.getByRole('link', { name: 'Modifier la recette', exact: true }).click();
   await expect(page.getByAltText('Photo actuelle')).toHaveAttribute('src', /^blob:/);
   await page.getByRole('button', { name: 'Retirer la photo', exact: true }).click();
-  await page.getByRole('button', { name: 'Enregistrer la recette', exact: true }).click();
-  await expect(page.getByText('Recette enregistrée.', { exact: true })).toBeVisible();
-
-  await page.goto(recipe);
+  await page.getByRole('button', { name: 'Valider les modifications', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(recipe + '$'));
   await expect(page.getByAltText(name)).toHaveAttribute('src', '/placeholder-cocktail.png');
   await openAccount(page);
   const logout = page.getByRole('button', { name: 'Déconnexion', exact: true });

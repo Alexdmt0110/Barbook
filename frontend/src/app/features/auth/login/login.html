@@ -1,4 +1,4 @@
-<main class="auth-page">
+<main class="auth-page login-page">
   <app-theme-switcher class="auth-theme-switcher" />
 
   <section class="auth-layout">
@@ -83,8 +83,13 @@
             }
           </div>
 
-          <label><input type="checkbox" formControlName="rememberMe" /> Rester connecté</label>
-          <p>À éviter sur un appareil partagé. Déconnecte-toi après utilisation.</p>
+          <div class="remember-option">
+            <label>
+              <input type="checkbox" formControlName="rememberMe" aria-describedby="remember-hint" />
+              Rester connecté
+            </label>
+            <p id="remember-hint" class="field-hint">À éviter sur un appareil partagé.</p>
+          </div>
 
           @if (errorMessage()) {
             <div

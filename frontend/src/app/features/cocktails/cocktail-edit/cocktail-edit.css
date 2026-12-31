@@ -69,3 +69,28 @@ textarea:focus-visible {
   max-width: 70ch;
   line-height: 1.65;
 }
+
+.edit-actions .submit-action {
+  color: #fff;
+  background: #22633f;
+}
+
+.edit-actions .cancel-action { background: var(--color-surface-solid); }
+
+:host-context(html[data-theme='high-contrast']) .edit-actions .submit-action {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+@media (max-width: 720px) {
+  .edit-actions {
+    position: sticky;
+    z-index: 4;
+    bottom: 0;
+    padding: 0.55rem 0.65rem calc(0.55rem + env(safe-area-inset-bottom));
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-field);
+    background: var(--color-surface-solid);
+  }
+  .edit-actions button { width: 100%; }
+}
