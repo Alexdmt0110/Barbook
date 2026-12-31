@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -29,6 +30,12 @@ export class Inventory {
   readonly notice = signal<string | null>(null);
   readonly form = signal<StockForm | null>(null);
   readonly access = signal<number | null>(null);
+  private readonly accessNeedsCheck = signal(false);
+  readonly needsAccessCheck = computed(() =>
+    this.accessNeedsCheck() ||
+    !!this.workspace.error() ||
+    (this.access() !== null && this.access() !== this.workspace.current()?.accessVersion),
+  );
   readonly history = signal<StockHistory | null>(null);
   readonly historyProduct = signal<StockProduct | null>(null);
   readonly historyError = signal<string | null>(null);
@@ -73,6 +80,7 @@ export class Inventory {
     this.reorderError.set(null);
     this.notice.set(null);
     this.access.set(null);
+    this.accessNeedsCheck.set(false);
     this.loading.set(false);
     this.verifying.set(false);
     this.reorderLoading.set(false);
@@ -119,6 +127,7 @@ export class Inventory {
               'Les droits ont changé pendant la pagination. Vérifie à nouveau le contexte.',
             );
             this.access.set(null);
+            this.accessNeedsCheck.set(true);
             return;
           }
           const items = reset
@@ -136,20 +145,23 @@ export class Inventory {
             this.access.set(result.accessVersion);
           }
         },
-        error: () => {
+        error: (error: unknown) => {
           if (
             generation === this.generation &&
             sequence === (reorder ? this.reorderSequence : this.listSequence)
-          )
+          ) {
+            if (error instanceof HttpErrorResponse && [403, 409].includes(error.status))
+              this.accessNeedsCheck.set(true);
             (reorder ? this.reorderError : this.error).set(
               'Données non confirmées. Actualise explicitement ; aucune liste vide n’est supposée.',
             );
+          }
         },
       });
   }
   canAct(): boolean {
     return (
-      !this.workspace.error() &&
+      !this.needsAccessCheck() &&
       !this.form() &&
       !this.loading() &&
       !this.verifying() &&
@@ -191,10 +203,16 @@ export class Inventory {
       )
       .subscribe({
         next: () => {
-          if (key === this.scope) this.refresh();
+          if (key === this.scope) {
+            this.accessNeedsCheck.set(false);
+            this.refresh();
+          }
         },
         error: () => {
-          if (key === this.scope) this.error.set('Les droits ne sont pas confirmés.');
+          if (key === this.scope) {
+            this.accessNeedsCheck.set(true);
+            this.error.set('Les droits ne sont pas confirmés.');
+          }
         },
       });
   }

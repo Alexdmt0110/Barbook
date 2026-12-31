@@ -3,7 +3,11 @@ import { RecipeNameAvailability } from '../recipe-name-availability/recipe-name-
 import { WorkspaceContext } from '../../../core/workspaces/workspace-context';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  afterNextRender,
   Component,
+  computed,
+  ElementRef,
+  Injector,
   DestroyRef,
   HostListener,
   OnInit,
@@ -60,6 +64,11 @@ import { CocktailOrganizationEditor } from '../cocktail-detail/cocktail-organiza
   styleUrls: ['../cocktail-create/cocktail-create.css', './cocktail-edit.css'],
 })
 export class CocktailEdit implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private initialForm = '';
+  private readonly edited = signal(false);
+  readonly hasChanges = computed(() => this.edited() || this.photoJpeg() !== undefined);
   private readonly nameAvailability = viewChild(RecipeNameAvailability);
   readonly workspace = inject(WorkspaceContext);
   private accessVersion: number | undefined;
@@ -102,6 +111,7 @@ export class CocktailEdit implements OnInit {
   constructor() {
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       if (!this.applying) {
+        this.updateEdited();
         this.draft()?.capture(this.draftValue());
         this.success.set(null);
       }
@@ -131,12 +141,17 @@ export class CocktailEdit implements OnInit {
       form: this.form.getRawValue(),
     };
   }
+  private updateEdited(): void {
+    this.edited.set(JSON.stringify(this.form.getRawValue()) !== this.initialForm);
+  }
   private apply(snapshot: CocktailContentSnapshot): void {
     this.applying = true;
     snapshot.content.ingredients.forEach((i) =>
       this.catalog.set(toSlug(i.ingredientName), i.ingredientDefaultAbv),
     );
     fillEditForm(this.form, this.fb, snapshot.content);
+    this.initialForm = JSON.stringify(this.form.getRawValue());
+    this.edited.set(false);
     this.version = snapshot.contentVersion;
     this.accessVersion = snapshot.accessVersion;
     this.loaded.set(snapshot);
@@ -179,6 +194,7 @@ export class CocktailEdit implements OnInit {
     if (!isEditDraft(value)) return;
     this.applying = true;
     fillEditDraft(this.form, this.fb, value.form);
+    this.updateEdited();
     this.version = version;
     this.accessVersion = value.accessVersion;
     if (
@@ -250,6 +266,7 @@ export class CocktailEdit implements OnInit {
       !draft ||
       this.loading() ||
       this.submitting() ||
+      this.photoProcessing() ||
       !!draft.candidate() ||
       draft.conflict() ||
       draft.uncertain()
@@ -265,13 +282,22 @@ export class CocktailEdit implements OnInit {
       this.error.set(
         'Vérifie les champs indiqués : informations requises, mesures, doublons et alcool principal.',
       );
-      document
-        .querySelector<HTMLElement>(
-          this.form.hasError('mainAlcohol')
-            ? '.cocktail-form select[formControlName="mainAlcoholName"]'
-            : '.cocktail-form input.ng-invalid, .cocktail-form textarea.ng-invalid, .cocktail-form select.ng-invalid, .cocktail-form app-ingredient-autocomplete.ng-invalid input',
-        )
-        ?.focus();
+      const invalid = 'input.ng-invalid, textarea.ng-invalid, select.ng-invalid, app-ingredient-autocomplete.ng-invalid input';
+      this.focusProblem([
+        invalid,
+        this.form.hasError('mainAlcohol') ? '[formControlName="mainAlcoholName"]' : '',
+        '[data-invalid-unit] select[formControlName="unit"]',
+        '[data-invalid-measure] input[formControlName="amount"]',
+        '[data-invalid-degree] input[formControlName="abvOverride"]',
+        '[data-invalid-row] app-ingredient-autocomplete input, [data-invalid-row] input[formControlName="ingredientName"]',
+        this.form.controls.ingredients.hasError('duplicateCanonicalIngredient')
+          ? '[data-duplicate-ingredient] app-ingredient-autocomplete input'
+          : '',
+      ]);
+      return;
+    }
+    if (!this.hasChanges()) {
+      this.cancel();
       return;
     }
     if (!draft.begin(this.draftValue())) return;
@@ -305,6 +331,7 @@ export class CocktailEdit implements OnInit {
               ? 'Aucune modification : la recette est inchangée.'
               : 'Recette enregistrée.',
           );
+          void this.router.navigate(['/cocktails', saved.slug]);
         },
         error: (error) => {
           if (!this.current()) return;
@@ -317,8 +344,30 @@ export class CocktailEdit implements OnInit {
           )
             draft.conflict.set(true);
           this.error.set(this.message(error));
+          this.focusProblem(
+            error instanceof HttpErrorResponse && error.error?.code === 'COCKTAIL_NAME_TAKEN'
+              ? ['input[formControlName="name"]']
+              : [],
+          );
         },
       });
+  }
+  private focusProblem(selectors: string[]): void {
+    afterNextRender(() => {
+      const host = this.host.nativeElement;
+      const form = host.querySelector('.cocktail-form');
+      const target = selectors.filter(Boolean)
+        .map((selector) => form?.querySelector<HTMLElement>(selector))
+        .find((element) => element && !element.matches(':disabled')) ??
+        host.querySelector<HTMLElement>('.submit-error');
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: 'center' });
+    }, { injector: this.injector });
+  }
+  duplicateIngredient(index: number): boolean {
+    const rows = this.form.controls.ingredients.controls;
+    const slug = toSlug(rows[index].controls.ingredientName.value);
+    return !!slug && rows.slice(0, index).some((row) => toSlug(row.controls.ingredientName.value) === slug);
   }
   cancel(): void {
     if (!this.submitting())

@@ -21,7 +21,7 @@ for (const consumer of globConsumers) {
   test(`${consumer} resolves corrected glob with real traversal/exclusion/abort`, async () => {
     const requireConsumer = from(consumer);
     const glob = requireConsumer('glob');
-    assert.equal(requireConsumer('glob/package.json').version, '14.0.6');
+    assert.equal(requireConsumer('glob/package.json').version, '15.0.14');
     const cwd = mkdtempSync(join(tmpdir(), 'barbook-glob-'));
     try {
       mkdirSync(join(cwd, 'src'));
@@ -47,7 +47,7 @@ const minimatchConsumers = backend
 for (const consumer of minimatchConsumers) {
   test(`${consumer} resolves corrected minimatch preserving matching and exclusions`, () => {
     const requireConsumer = from(consumer);
-    assert.equal(requireConsumer('minimatch/package.json').version, '11.0.10');
+    assert.equal(requireConsumer('minimatch/package.json').version, '11.0.26');
     const { minimatch, Minimatch } = requireConsumer('minimatch');
     assert.equal(minimatch('src/a.ts', 'src/**/*.ts'), true);
     assert.equal(minimatch('src/a.spec.ts', '!**/*.spec.ts'), false);
@@ -98,7 +98,7 @@ if (backend) {
       assert.deepEqual(projectConfig.testMatch,['**/*.spec.js']);
     } finally {rmSync(cwd,{recursive:true,force:true});}
   });
-  test('Istanbul test-exclude actually traverses and filters through glob14', async () => {
+  test('Istanbul test-exclude actually traverses and filters through glob', async () => {
     const cwd = mkdtempSync(join(tmpdir(), 'barbook-coverage-'));
     try {
       mkdirSync(join(cwd,'src'));

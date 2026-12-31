@@ -165,8 +165,8 @@ describe('Explicit personal trash UI', () => {
     http
       .expectOne('/api/cocktails/trash/entries?page=2&pageSize=20')
       .flush({ items: [], total: 20, page: 2, pageSize: 20 });
-    expect(f.componentInstance.page()).toBe(2);
-    f.componentInstance.load(1);
+    // Concurrent removals made page 2 unreachable: the component requests page 1.
+    expect(f.componentInstance.page()).toBe(1);
     const req = http.expectOne('/api/cocktails/trash/entries?page=1&pageSize=20');
     store.suspend();
     req.flush({ items: [state(true)], total: 1, page: 1, pageSize: 20 });

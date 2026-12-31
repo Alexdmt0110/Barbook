@@ -255,3 +255,23 @@ a {
 /* Collection tracks are fluid; short forms keep a comfortable input length. */
 .folders-page > [aria-labelledby='create-folder-title'],
 .folders-page > .search-form { max-inline-size: 64rem; }
+
+.folder-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.folder-heading .folder-create-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+#folder-create-panel[hidden] { display: none; }

@@ -42,6 +42,7 @@ describe('Personal recipe editing UI and L4 drafts', () => {
         { provide: IngredientsService, useValue: { searchPersonalIngredients: () => of([]) } },
       ],
     });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     http = TestBed.inject(HttpTestingController);
     store = TestBed.inject(DraftStore);
     TestBed.inject(WorkspaceContext)
@@ -95,8 +96,9 @@ describe('Personal recipe editing UI and L4 drafts', () => {
     editor.addTag();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     expect(c.canLeave()).toBe(false);
+    c.form.controls.notes.setValue('Contenu modifié');
     c.submit();
-    http.expectOne(path).flush(snapshot());
+    http.expectOne(path).flush(snapshot(8));
     f.detectChanges();
     expect(editor.selectedTagNames()).toEqual(['Classement en cours']);
     expect(c.canLeave()).toBe(false);
@@ -153,16 +155,24 @@ describe('Personal recipe editing UI and L4 drafts', () => {
     expect((f.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('Modifier');
     http.expectNone((req) => req.method === 'PUT');
   });
-  it('sends exactly the loaded content version for no-op and clears only its draft on success', () => {
+  it('cancels without saving when unchanged; saves the edited version and opens the recipe', () => {
     const c = setup().componentInstance;
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     store.save(store.lease(), 'organization:recipe-a', 4, { keep: true });
     c.submit();
+    http.expectNone((req) => req.method === 'PUT');
+    expect(navigate).toHaveBeenCalledWith(['/cocktails', 'original-url']);
+    navigate.mockClear();
+    c.form.controls.notes.setValue('Une nouvelle note');
+    c.submit();
     const req = http.expectOne(path);
-    expect(req.request.body).toEqual({ ...completeContent(), expectedContentVersion: 7 });
+    expect(req.request.body).toEqual({
+      ...completeContent(), notes: 'Une nouvelle note', expectedContentVersion: 7,
+    });
     expect(store.find(store.lease(), 'edit:recipe-a')?.uncertain).toBe(true);
-    req.flush(snapshot());
+    req.flush(snapshot(8));
     expect(c.draft()?.dirty()).toBe(false);
-    expect(c.success()).toContain('inchangée');
+    expect(navigate).toHaveBeenCalledWith(['/cocktails', 'original-url']);
     expect(store.find(store.lease(), 'organization:recipe-a')).not.toBeNull();
   });
   it('keeps a known name conflict editable without adopting or bypassing the loaded content version', () => {
@@ -367,6 +377,8 @@ describe('Personal recipe editing UI and L4 drafts', () => {
     c.form.controls.name.setValue('');
     fixture.detectChanges();
     c.submit();
+    fixture.detectChanges();
+    TestBed.tick();
     expect(document.activeElement).toBe(
       (fixture.nativeElement as HTMLElement).querySelector('input[formControlName="name"]'),
     );
@@ -374,6 +386,8 @@ describe('Personal recipe editing UI and L4 drafts', () => {
     c.form.controls.mainAlcoholName.setValue('Unknown');
     fixture.detectChanges();
     c.submit();
+    fixture.detectChanges();
+    TestBed.tick();
     expect(document.activeElement).toBe(
       (fixture.nativeElement as HTMLElement).querySelector(
         'select[formControlName="mainAlcoholName"]',

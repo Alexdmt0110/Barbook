@@ -22,14 +22,6 @@
       >
         Actualiser l’inventaire
       </button>
-      <button
-        type="button"
-        class="bb-button"
-        [disabled]="loading() || verifying() || !!form()"
-        (click)="verifyRights()"
-      >
-        Vérifier les droits du Bar
-      </button>
       @if (workspace.canManage()) {
         <button type="button" class="bb-button bb-button--primary" [disabled]="!canAct()" (click)="begin('create')">
           Nouveau produit
@@ -45,10 +37,12 @@
     @if (error()) {
       <p role="alert">{{ error() }}</p>
     }
-    @if (access() !== null && access() !== workspace.current()?.accessVersion) {
-      <p role="alert">
-        Les versions d’accès diffèrent. Vérifie les droits avant une nouvelle action.
-      </p>
+    @if (needsAccessCheck()) {
+      <div>
+        <p role="status">Ton accès a changé ou n’a pas pu être confirmé. Revérifie-le pour continuer.</p>
+        <button type="button" class="bb-button" [disabled]="loading() || verifying() || !!form()"
+          (click)="verifyRights()">Revérifier mon accès</button>
+      </div>
     }
     @if (form(); as active) {
       <app-inventory-command

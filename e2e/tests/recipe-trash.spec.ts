@@ -35,7 +35,7 @@ test('trash lifecycle after editing preserves content and original URL with expl
   const renamed = `${name} edited`;
   await page.getByRole('textbox', { name: 'Nom *', exact: true }).fill(renamed);
   const saved = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith(`/id/${recipe.id}/content`));
-  await page.getByRole('button', { name: 'Enregistrer la recette', exact: true }).click();
+  await page.getByRole('button', { name: 'Valider les modifications', exact: true }).click();
   expect((await saved).status()).toBe(200);
   await page.goto(`/cocktails/${recipe.slug}`);
   await page.getByRole('link', { name: 'Mettre en corbeille', exact: true }).click();
